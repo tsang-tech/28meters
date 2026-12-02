@@ -1,1428 +1,866 @@
 <!DOCTYPE html>
-<html lang="zh-HK">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>親親莊小運動會｜一至三年級成績記錄與參賽名單篩選系統</title>
-  <!-- 載入 Tailwind CSS -->
+  <title>親親莊小運動會（一至三年級）成績記錄與參賽名單篩選系統</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- 載入 SheetJS (xlsx) 處理 Excel 匯入與匯出 -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <!-- 載入 Inter 與 Noto Sans TC 字體 -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Noto Sans TC"', '"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
-          },
-          colors: {
-            brand: {
-              50: '#eff6ff',
-              100: '#dbeafe',
-              500: '#2563eb',
-              600: '#1d4ed8',
-              700: '#1e40af',
-              800: '#1e3a8a',
-            },
-            sun: {
-              400: '#facc15',
-              500: '#eab308',
-            },
-            mint: {
-              50: '#ecfdf5',
-              100: '#d1fae5',
-              600: '#059669',
-              700: '#047857',
-            }
-          }
-        }
-      }
-    };
-  </script>
   <style>
-    /* 自訂捲軸與細部過渡效果 */
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
     body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: #f8fafc;
       color: #0f172a;
     }
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
+    .tab-btn.active {
+      background-color: #0284c7;
+      color: #ffffff;
+      box-shadow: 0 4px 12px -2px rgba(2, 132, 199, 0.35);
     }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
+    .rank-badge-1 { background: linear-gradient(135deg, #fbbf24, #d97706); color: #fff; }
+    .rank-badge-2 { background: linear-gradient(135deg, #cbd5e1, #64748b); color: #fff; }
+    .rank-badge-3 { background: linear-gradient(135deg, #f59e0b, #92400e); color: #fff; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    /* Remove number input spinners for cleaner direct score typing */
+    input.score-input::-webkit-outer-spin-button,
+    input.score-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
     }
-    .animate-fade-in {
-      animation: fadeIn 0.22s ease-out;
+    input.score-input[type=number] {
+      -moz-appearance: textfield;
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- 頂部導覽與品牌橫幅 -->
-  <header class="bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white shadow-lg">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+  <!-- Top Navigation & Header -->
+  <header class="bg-gradient-to-r from-sky-900 via-sky-800 to-teal-800 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div class="flex items-start sm:items-center gap-3.5">
-          <div class="w-12 h-12 rounded-2xl bg-amber-400 text-blue-950 flex items-center justify-center text-2xl font-black shadow-md shrink-0">
-            🏅
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400 text-slate-900">
+              親親莊小運動會
+            </span>
+            <span class="text-xs sm:text-sm text-sky-200 font-medium">
+              一至三年級田徑項目 · 學校名單已載入（294人）
+            </span>
           </div>
-          <div>
-            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white/15 text-amber-200 text-xs font-semibold tracking-wide mb-1">
-              <span>親親莊小運動會</span>
-              <span>•</span>
-              <span>一至三年級選拔專區</span>
-            </div>
-            <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight">
-              親親莊小運動會參賽名單篩選與成績記錄系統
-            </h1>
-            <p class="text-blue-100 text-xs sm:text-sm mt-0.5">
-              支援 28米、跳遠、擲壘球成績記錄｜分年級與男女子組排序｜Excel 批次匯入與匯出
-            </p>
-          </div>
+          <h1 class="text-xl sm:text-2xl font-black tracking-tight mt-1">
+            一至三年級成績記錄與參賽名單篩選系統
+          </h1>
         </div>
 
-        <!-- 快捷操作區 -->
+        <!-- Action Buttons (No Add Student button as requested) -->
         <div class="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onclick="loadSampleData()"
-            class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs sm:text-sm shadow transition cursor-pointer"
-          >
-            ✨ 載入示範資料
-          </button>
-          <button
-            type="button"
-            onclick="downloadTemplateExcel()"
-            class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs sm:text-sm border border-white/25 transition cursor-pointer"
-          >
-            📄 下載匯入範本
-          </button>
-          <label
-            class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs sm:text-sm shadow transition cursor-pointer inline-flex items-center gap-1.5"
-          >
-            <span>📥 匯入 Excel</span>
-            <input
-              type="file"
-              id="excelFileInput"
-              accept=".xlsx,.xls,.csv"
-              class="hidden"
-              onchange="handleExcelImport(event)"
-            />
+          <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-bold bg-sky-600 hover:bg-sky-500 text-white shadow transition cursor-pointer">
+            <span>📥</span> 匯入 Excel
+            <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelImport(event)" />
           </label>
-          <button
-            type="button"
-            onclick="exportAllDataExcel()"
-            class="px-3.5 py-2 rounded-xl bg-white text-blue-700 hover:bg-blue-50 font-bold text-xs sm:text-sm shadow transition cursor-pointer"
-          >
-            📤 匯出完整 Excel
-          </button>
-        </div>
-      </div>
-    </div>
 
-    <!-- 分頁導覽列 -->
-    <nav class="bg-blue-900/50 border-t border-white/15" aria-label="主要功能分頁">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex overflow-x-auto gap-1.5 py-2.5 no-scrollbar" id="tabBar">
-          <button
-            type="button"
-            data-tab="overview"
-            onclick="switchTab('overview')"
-            class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 cursor-pointer"
-          >
-            <span>📋</span>
-            <span>成績錄入與總覽</span>
+          <button onclick="exportCurrentViewExcel()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-bold bg-amber-400 hover:bg-amber-300 text-slate-900 shadow transition cursor-pointer">
+            <span>📤</span> 匯出 Excel
           </button>
-          <button
-            type="button"
-            data-tab="run28"
-            onclick="switchTab('run28')"
-            class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 cursor-pointer"
-          >
-            <span>⚡</span>
-            <span>28米排行榜</span>
+
+          <button onclick="downloadTemplateExcel()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition cursor-pointer" title="下載成績匯入範本">
+            <span>📄</span> 範本
           </button>
-          <button
-            type="button"
-            data-tab="longJump"
-            onclick="switchTab('longJump')"
-            class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 cursor-pointer"
-          >
-            <span>🦘</span>
-            <span>跳遠排行榜</span>
-          </button>
-          <button
-            type="button"
-            data-tab="softball"
-            onclick="switchTab('softball')"
-            class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 cursor-pointer"
-          >
-            <span>🥎</span>
-            <span>擲壘球排行榜</span>
+
+          <button onclick="resetToSchoolRoster()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-rose-500/80 hover:bg-rose-500 text-white transition cursor-pointer" title="還原為1A-3D學校名單並清除成績">
+            <span>🔄</span> 重置名單
           </button>
         </div>
       </div>
-    </nav>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-2 mt-4 overflow-x-auto pb-1 custom-scrollbar" aria-label="主要分頁">
+        <button data-tab="roster" onclick="switchTab('roster')" class="tab-btn active whitespace-nowrap px-4 py-2 rounded-lg text-sm font-bold transition cursor-pointer">
+          📋 學生與成績總覽表
+        </button>
+        <button data-tab="run28" onclick="switchTab('run28')" class="tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-sm font-bold bg-white/10 text-sky-100 hover:bg-white/20 transition cursor-pointer">
+          🏃 28米排行榜
+        </button>
+        <button data-tab="longJump" onclick="switchTab('longJump')" class="tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-sm font-bold bg-white/10 text-sky-100 hover:bg-white/20 transition cursor-pointer">
+          🦘 跳遠排行榜
+        </button>
+        <button data-tab="softball" onclick="switchTab('softball')" class="tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-sm font-bold bg-white/10 text-sky-100 hover:bg-white/20 transition cursor-pointer">
+          ⚾ 擲壘球排行榜
+        </button>
+        <button data-tab="selected" onclick="switchTab('selected')" class="tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-sm font-bold bg-white/10 text-sky-100 hover:bg-white/20 transition cursor-pointer">
+          🏅 參賽入圍總表
+        </button>
+      </nav>
+    </div>
   </header>
 
-  <!-- 系統通知訊息列（取代 alert） -->
-  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-4">
-    <div id="statusBanner" class="hidden rounded-2xl px-4 py-3 text-sm font-medium flex items-center justify-between gap-3 shadow-sm border">
-      <div class="flex items-center gap-2.5">
-        <span id="statusIcon" class="text-lg">ℹ️</span>
-        <span id="statusText"></span>
-      </div>
-      <button type="button" onclick="hideBanner()" class="text-xs opacity-70 hover:opacity-100 font-bold px-2 py-1 cursor-pointer">
-        關閉 ✕
-      </button>
-    </div>
-  </div>
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-  <!-- 主內容區塊 -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Summary KPI Cards -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-4" id="kpiCards">
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200/80">
+        <div class="text-xs font-semibold text-slate-500">學生總人數</div>
+        <div class="text-2xl font-black text-slate-800 mt-1" id="kpiTotalStudents">0</div>
+        <div class="text-xs text-slate-400 mt-1" id="kpiGenderSplit">男 - 人 / 女 - 人</div>
+      </div>
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200/80">
+        <div class="text-xs font-semibold text-slate-500">已錄入成績人數</div>
+        <div class="text-2xl font-black text-sky-600 mt-1" id="kpiRecordedCount">0</div>
+        <div class="text-xs text-slate-400 mt-1" id="kpiRecordedRate">完成率 0%</div>
+      </div>
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200/80">
+        <div class="text-xs font-semibold text-slate-500">各項目入圍名額（每組）</div>
+        <div class="text-2xl font-black text-amber-600 mt-1" id="kpiQuotaDisplay">前 8 名</div>
+        <div class="text-xs text-slate-400 mt-1">男、女子組分開篩選</div>
+      </div>
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200/80">
+        <div class="text-xs font-semibold text-slate-500">累計入圍參賽人次</div>
+        <div class="text-2xl font-black text-emerald-600 mt-1" id="kpiTotalSelected">0</div>
+        <div class="text-xs text-slate-400 mt-1">涵蓋28米、跳遠、擲壘球</div>
+      </div>
+    </section>
 
-    <!-- 統計摘要卡片 -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
-        <div class="text-xs font-semibold text-slate-500">已記錄學生總數</div>
-        <div class="mt-1.5 flex items-baseline justify-between">
-          <span id="statTotalStudents" class="text-2xl sm:text-3xl font-black text-slate-900 tabular-nums">0</span>
-          <span class="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold">一至三年級</span>
+    <!-- Global Filter Bar (Dropdown class selector + Search + Quota) -->
+    <section class="bg-white rounded-xl p-4 shadow-sm border border-slate-200/80">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+        <!-- Search -->
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-bold text-slate-600 mb-1">搜尋學生（中文/英文姓名、學號）</label>
+          <input type="text" id="searchInput" oninput="renderAll()" placeholder="例如：陳朗凡、01、CHAN..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none" />
+        </div>
+
+        <!-- Dropdown Class Filter -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">選擇班別（下拉單）</label>
+          <select id="classFilter" onchange="renderAll()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold bg-white focus:ring-2 focus:ring-sky-500 outline-none cursor-pointer">
+            <option value="ALL">全部班別（1A - 3D）</option>
+            <option value="1A">1A</option><option value="1B">1B</option><option value="1C">1C</option><option value="1D">1D</option>
+            <option value="2A">2A</option><option value="2B">2B</option><option value="2C">2C</option><option value="2D">2D</option>
+            <option value="3A">3A</option><option value="3B">3B</option><option value="3C">3C</option><option value="3D">3D</option>
+          </select>
+        </div>
+
+        <!-- Quota Setting -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">每組入圍名額（Top N）</label>
+          <div class="flex items-center gap-2">
+            <input type="number" id="quotaInput" min="1" max="100" value="8" onchange="onQuotaChange()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 outline-none" />
+            <button onclick="clearFilters()" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 whitespace-nowrap cursor-pointer">清除</button>
+          </div>
         </div>
       </div>
-      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
-        <div class="text-xs font-semibold text-slate-500">男子組人數</div>
-        <div class="mt-1.5 flex items-baseline justify-between">
-          <span id="statMaleCount" class="text-2xl sm:text-3xl font-black text-sky-600 tabular-nums">0</span>
-          <span class="text-xs text-slate-400">男生記錄</span>
+
+      <!-- Event Ranking Controls (Shown on Ranking Tabs) -->
+      <div id="rankingControls" class="hidden mt-4 pt-4 border-t border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-slate-600">性別顯示：</span>
+          <button id="genderModeBoth" onclick="setGenderDisplayMode('BOTH')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white cursor-pointer">男、女子組並排</button>
+          <button id="genderModeM" onclick="setGenderDisplayMode('M')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">只看男子組 (M)</button>
+          <button id="genderModeF" onclick="setGenderDisplayMode('F')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">只看女子組 (F)</button>
         </div>
-      </div>
-      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
-        <div class="text-xs font-semibold text-slate-500">女子組人數</div>
-        <div class="mt-1.5 flex items-baseline justify-between">
-          <span id="statFemaleCount" class="text-2xl sm:text-3xl font-black text-rose-500 tabular-nums">0</span>
-          <span class="text-xs text-slate-400">女生記錄</span>
-        </div>
-      </div>
-      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
-        <div class="text-xs font-semibold text-slate-500">本機儲存狀態</div>
-        <div class="mt-1.5 flex items-center justify-between gap-2">
-          <span class="text-sm sm:text-base font-bold text-emerald-600">已自動暫存</span>
-          <button
-            type="button"
-            onclick="requestClearAllData()"
-            class="text-xs text-rose-600 hover:text-rose-700 hover:underline font-semibold cursor-pointer"
-          >
-            清除全部
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-slate-600">排列方向：</span>
+          <button id="sortOrderBtn" onclick="toggleSortOrder()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition cursor-pointer">
+            <span id="sortOrderLabel">最快 → 最慢（由小到大）</span>
           </button>
+
+          <label class="inline-flex items-center gap-1.5 ml-2 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="onlyRecordedCheckbox" onchange="renderAll()" class="rounded text-sky-600 focus:ring-sky-500" />
+            只顯示已填成績
+          </label>
         </div>
       </div>
     </section>
 
-    <!-- ========================================================== -->
-    <!-- 分頁 1：成績錄入與總覽                                       -->
-    <!-- ========================================================== -->
-    <section id="panel-overview" class="tab-panel space-y-6 animate-fade-in">
-      <!-- 新增 / 編輯學生表單 -->
-      <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+    <!-- TAB 1: Direct Student & Score Overview Table -->
+    <section id="tab-roster" class="tab-panel space-y-4">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
-            <h2 id="formTitle" class="text-lg sm:text-xl font-extrabold text-slate-900">
-              ➕ 新增學生與運動成績
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-              可填寫全部三項或部分項目成績（空白項目不會列入該項名次計算）
-            </p>
+            <h2 class="text-base font-extrabold text-slate-800">學生與成績總覽表</h2>
+            <p class="text-xs text-slate-500">直接於各成績格輸入數字即可即時儲存並更新排行榜，按 <kbd class="px-1.5 py-0.5 bg-slate-200 rounded text-[11px] font-mono">Enter</kbd> 或 <kbd class="px-1.5 py-0.5 bg-slate-200 rounded text-[11px] font-mono">Tab</kbd> 可快速跳至下一格。</p>
           </div>
-          <button
-            type="button"
-            id="cancelEditBtn"
-            onclick="resetForm()"
-            class="hidden px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition cursor-pointer"
-          >
-            取消編輯
-          </button>
-        </div>
-
-        <form id="studentForm" onsubmit="handleFormSubmit(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <input type="hidden" id="editingId" value="" />
-
-          <div>
-            <label for="studentNo" class="block text-xs font-bold text-slate-700 mb-1.5">
-              學號／座號 <span class="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              id="studentNo"
-              required
-              placeholder="例如：1A01 或 01"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
-            />
-          </div>
-
-          <div>
-            <label for="studentName" class="block text-xs font-bold text-slate-700 mb-1.5">
-              學生姓名 <span class="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              id="studentName"
-              required
-              placeholder="例如：陳小明"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
-            />
-          </div>
-
-          <div>
-            <label for="studentGrade" class="block text-xs font-bold text-slate-700 mb-1.5">
-              年級 <span class="text-rose-500">*</span>
-            </label>
-            <select
-              id="studentGrade"
-              required
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
-            >
-              <option value="一年級">一年級</option>
-              <option value="二年級">二年級</option>
-              <option value="三年級">三年級</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="studentClass" class="block text-xs font-bold text-slate-700 mb-1.5">
-              班別
-            </label>
-            <input
-              type="text"
-              id="studentClass"
-              placeholder="例如：1A、2B、3C"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
-            />
-          </div>
-
-          <div>
-            <label for="studentGender" class="block text-xs font-bold text-slate-700 mb-1.5">
-              性別 <span class="text-rose-500">*</span>
-            </label>
-            <select
-              id="studentGender"
-              required
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
-            >
-              <option value="男">男（男子組）</option>
-              <option value="女">女（女子組）</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="scoreRun28" class="block text-xs font-bold text-slate-700 mb-1.5">
-              28米成績（秒）<span class="text-slate-400 font-normal">越小越快</span>
-            </label>
-            <input
-              type="number"
-              step="0.01"
-              min="0.1"
-              id="scoreRun28"
-              placeholder="例如：5.42"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tabular-nums focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
-            />
-          </div>
-
-          <div>
-            <label for="scoreLongJump" class="block text-xs font-bold text-slate-700 mb-1.5">
-              跳遠成績（米）<span class="text-slate-400 font-normal">越大越遠</span>
-            </label>
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              id="scoreLongJump"
-              placeholder="例如：2.15"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tabular-nums focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
-            />
-          </div>
-
-          <div>
-            <label for="scoreSoftball" class="block text-xs font-bold text-slate-700 mb-1.5">
-              擲壘球成績（米）<span class="text-slate-400 font-normal">越大越遠</span>
-            </label>
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              id="scoreSoftball"
-              placeholder="例如：14.80"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tabular-nums focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
-            />
-          </div>
-
-          <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onclick="resetForm()"
-              class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold transition cursor-pointer"
-            >
-              清空欄位
-            </button>
-            <button
-              type="submit"
-              id="submitFormBtn"
-              class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm transition cursor-pointer"
-            >
-              儲存學生資料
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <!-- 總覽搜尋與篩選列 -->
-      <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-5">
-          <div>
-            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">
-              📑 學生與成績總覽表
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-              可依年級、性別或關鍵字搜尋，並直接編輯或刪除單筆記錄
-            </p>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2.5">
-            <input
-              type="text"
-              id="overviewSearch"
-              oninput="renderOverviewTable()"
-              placeholder="搜尋姓名、學號或班別..."
-              class="rounded-xl border border-slate-300 px-3.5 py-2 text-sm w-full sm:w-52 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none"
-            />
-            <select
-              id="overviewGradeFilter"
-              onchange="renderOverviewTable()"
-              class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-blue-500 outline-none"
-            >
-              <option value="ALL">全部年級</option>
-              <option value="一年級">一年級</option>
-              <option value="二年級">二年級</option>
-              <option value="三年級">三年級</option>
-            </select>
-            <select
-              id="overviewGenderFilter"
-              onchange="renderOverviewTable()"
-              class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-blue-500 outline-none"
-            >
-              <option value="ALL">全部性別</option>
-              <option value="男">男子組（男）</option>
-              <option value="女">女子組（女）</option>
-            </select>
+          <div class="flex items-center gap-2 text-xs font-semibold text-slate-600">
+            <span id="rosterResultCount">顯示 0 位學生</span>
           </div>
         </div>
 
-        <div class="overflow-x-auto rounded-2xl border border-slate-200">
+        <div class="overflow-x-auto max-h-[650px] custom-scrollbar">
           <table class="min-w-full divide-y divide-slate-200 text-sm">
-            <thead class="bg-slate-50 text-slate-700 font-bold">
+            <thead class="bg-slate-100 sticky top-0 z-10 text-slate-700 font-bold">
               <tr>
-                <th class="px-4 py-3 text-left">學號／座號</th>
-                <th class="px-4 py-3 text-left">姓名</th>
-                <th class="px-4 py-3 text-left">年級／班別</th>
-                <th class="px-4 py-3 text-center">性別</th>
-                <th class="px-4 py-3 text-right">28米（秒）</th>
-                <th class="px-4 py-3 text-right">跳遠（米）</th>
-                <th class="px-4 py-3 text-right">擲壘球（米）</th>
-                <th class="px-4 py-3 text-center">操作</th>
+                <th class="px-3 py-2.5 text-left">班別</th>
+                <th class="px-3 py-2.5 text-left">學號</th>
+                <th class="px-3 py-2.5 text-left">中文姓名</th>
+                <th class="px-3 py-2.5 text-left">英文姓名</th>
+                <th class="px-3 py-2.5 text-center">性別</th>
+                <th class="px-3 py-2.5 text-center">28米<br><span class="text-[11px] font-normal text-slate-500">(秒)</span></th>
+                <th class="px-3 py-2.5 text-center">跳遠<br><span class="text-[11px] font-normal text-slate-500">(米)</span></th>
+                <th class="px-3 py-2.5 text-center">擲壘球<br><span class="text-[11px] font-normal text-slate-500">(米)</span></th>
+                <th class="px-3 py-2.5 text-center">清除成績</th>
               </tr>
             </thead>
-            <tbody id="overviewTableBody" class="divide-y divide-slate-100 bg-white">
-              <!-- 由 JavaScript 動態渲染 -->
-            </tbody>
+            <tbody id="rosterTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- ========================================================== -->
-    <!-- 分頁 2、3、4：排行榜共用容器（由 JS 動態切換項目設定）       -->
-    <!-- ========================================================== -->
-    <section id="panel-ranking" class="tab-panel hidden space-y-6 animate-fade-in">
-      <!-- 排行榜控制面板 -->
-      <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-slate-100">
-          <div>
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold mb-1.5">
-              <span id="rankingBadgeIcon">⚡</span>
-              <span id="rankingBadgeLabel">28米項目選拔</span>
-            </div>
-            <h2 id="rankingHeading" class="text-xl sm:text-2xl font-extrabold text-slate-900">
-              28米參賽名單排行榜
-            </h2>
-            <p id="rankingSubtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">
-              預設由最快到最慢排列，清楚分開男子組與女子組並標示入圍參賽名額
-            </p>
-          </div>
-
-          <!-- 匯出目前排行榜 -->
-          <div class="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onclick="exportCurrentRankingExcel()"
-              class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer"
-            >
-              📊 匯出此項目排行榜 Excel
-            </button>
-          </div>
+    <!-- TAB 2-4: Event Leaderboards (Split Male & Female) -->
+    <section id="tab-leaderboard" class="tab-panel hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-sky-50 border border-sky-200 rounded-xl px-4 py-3">
+        <div>
+          <h2 id="leaderboardTitle" class="text-lg font-black text-sky-950">28米排行榜</h2>
+          <p id="leaderboardSubtitle" class="text-xs text-sky-800 mt-0.5">分男子組與女子組排名，預設最快到最慢。</p>
         </div>
-
-        <!-- 篩選、排序與入圍名額設定 -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
-          <!-- 年級篩選 -->
-          <div>
-            <label for="rankGradeSelect" class="block text-xs font-bold text-slate-700 mb-1.5">
-              年級篩選
-            </label>
-            <select
-              id="rankGradeSelect"
-              onchange="renderRankingView()"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white font-semibold focus:border-blue-500 outline-none"
-            >
-              <option value="ALL">全部年級（一至三年級）</option>
-              <option value="一年級">一年級</option>
-              <option value="二年級">二年級</option>
-              <option value="三年級">三年級</option>
-            </select>
-          </div>
-
-          <!-- 性別檢視模式 -->
-          <div>
-            <label for="rankGenderModeSelect" class="block text-xs font-bold text-slate-700 mb-1.5">
-              性別組別檢視
-            </label>
-            <select
-              id="rankGenderModeSelect"
-              onchange="renderRankingView()"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white font-semibold focus:border-blue-500 outline-none"
-            >
-              <option value="BOTH">男、女子組並排檢視</option>
-              <option value="MALE">只看男子組（男）</option>
-              <option value="FEMALE">只看女子組（女）</option>
-            </select>
-          </div>
-
-          <!-- 排序方向 -->
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">
-              成績排列順序
-            </label>
-            <button
-              type="button"
-              id="sortDirectionBtn"
-              onclick="toggleSortDirection()"
-              class="w-full rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 px-3.5 py-2.5 text-sm font-bold flex items-center justify-between transition cursor-pointer"
-            >
-              <span id="sortDirectionLabel">最快 → 最慢（升冪）</span>
-              <span>⇅</span>
-            </button>
-          </div>
-
-          <!-- 入圍參賽名額（每組 Top N） -->
-          <div>
-            <label for="qualifyQuotaInput" class="block text-xs font-bold text-slate-700 mb-1.5">
-              每組入圍參賽名額（Top N）
-            </label>
-            <div class="flex items-center gap-2">
-              <input
-                type="number"
-                id="qualifyQuotaInput"
-                min="0"
-                max="100"
-                value="8"
-                oninput="renderRankingView()"
-                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold tabular-nums focus:border-blue-500 outline-none"
-              />
-              <span class="text-xs text-slate-500 whitespace-nowrap">人／組</span>
-            </div>
-          </div>
+        <div class="text-xs font-bold text-sky-900 bg-white px-3 py-1.5 rounded-lg border border-sky-200">
+          入圍標準：每組前 <span id="leaderboardQuotaText">8</span> 名
         </div>
       </div>
 
-      <!-- 男子組與女子組排行榜卡片容器 -->
-      <div id="rankingBoardsGrid" class="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <!-- 男子組卡片 -->
-        <div id="maleBoardCard" class="bg-white rounded-3xl border border-sky-200/90 shadow-sm overflow-hidden flex flex-col">
-          <div class="bg-gradient-to-r from-sky-600 to-blue-600 text-white px-5 py-4 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-              <span class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-lg font-bold">👦</span>
-              <div>
-                <h3 class="text-lg font-extrabold">男子組排行榜</h3>
-                <p id="maleBoardMeta" class="text-xs text-sky-100">全部年級 • 入圍前 8 名</p>
-              </div>
+      <div id="leaderboardGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Male Group Card -->
+        <div id="maleCard" class="bg-white rounded-xl shadow-sm border border-blue-200 overflow-hidden flex flex-col">
+          <div class="px-4 py-3 bg-gradient-to-r from-blue-600 to-sky-600 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">👦</span>
+              <h3 class="font-extrabold text-base">男子組（M）</h3>
             </div>
-            <span id="maleCountBadge" class="px-3 py-1 rounded-full bg-white/20 text-xs font-bold tabular-nums">0 人</span>
+            <span id="maleCountBadge" class="text-xs font-bold bg-white/20 px-2.5 py-0.5 rounded-full">0 人</span>
           </div>
-          <div class="overflow-x-auto flex-1">
+          <div class="overflow-x-auto max-h-[560px] custom-scrollbar flex-1">
             <table class="min-w-full divide-y divide-slate-200 text-sm">
-              <thead class="bg-sky-50/70 text-slate-700 font-bold">
+              <thead class="bg-blue-50/70 sticky top-0 z-10 text-slate-700 font-bold">
                 <tr>
-                  <th class="px-3.5 py-3 text-center w-16">名次</th>
-                  <th class="px-3.5 py-3 text-left">姓名／學號</th>
-                  <th class="px-3.5 py-3 text-left">年級／班別</th>
-                  <th id="maleScoreHeader" class="px-3.5 py-3 text-right">成績</th>
-                  <th class="px-3.5 py-3 text-center">參賽狀態</th>
+                  <th class="px-3 py-2 text-center w-16">名次</th>
+                  <th class="px-3 py-2 text-left">班別/學號</th>
+                  <th class="px-3 py-2 text-left">姓名</th>
+                  <th class="px-3 py-2 text-right" id="maleScoreHeader">成績</th>
+                  <th class="px-3 py-2 text-center">參賽狀態</th>
                 </tr>
               </thead>
-              <tbody id="maleRankingBody" class="divide-y divide-slate-100 bg-white">
-                <!-- 由 JS 動態渲染 -->
-              </tbody>
+              <tbody id="maleTableBody" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
         </div>
 
-        <!-- 女子組卡片 -->
-        <div id="femaleBoardCard" class="bg-white rounded-3xl border border-rose-200/90 shadow-sm overflow-hidden flex flex-col">
-          <div class="bg-gradient-to-r from-rose-500 to-pink-600 text-white px-5 py-4 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-              <span class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-lg font-bold">👧</span>
-              <div>
-                <h3 class="text-lg font-extrabold">女子組排行榜</h3>
-                <p id="femaleBoardMeta" class="text-xs text-rose-100">全部年級 • 入圍前 8 名</p>
-              </div>
+        <!-- Female Group Card -->
+        <div id="femaleCard" class="bg-white rounded-xl shadow-sm border border-pink-200 overflow-hidden flex flex-col">
+          <div class="px-4 py-3 bg-gradient-to-r from-pink-600 to-rose-500 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">👧</span>
+              <h3 class="font-extrabold text-base">女子組（F）</h3>
             </div>
-            <span id="femaleCountBadge" class="px-3 py-1 rounded-full bg-white/20 text-xs font-bold tabular-nums">0 人</span>
+            <span id="femaleCountBadge" class="text-xs font-bold bg-white/20 px-2.5 py-0.5 rounded-full">0 人</span>
           </div>
-          <div class="overflow-x-auto flex-1">
+          <div class="overflow-x-auto max-h-[560px] custom-scrollbar flex-1">
             <table class="min-w-full divide-y divide-slate-200 text-sm">
-              <thead class="bg-rose-50/70 text-slate-700 font-bold">
+              <thead class="bg-pink-50/70 sticky top-0 z-10 text-slate-700 font-bold">
                 <tr>
-                  <th class="px-3.5 py-3 text-center w-16">名次</th>
-                  <th class="px-3.5 py-3 text-left">姓名／學號</th>
-                  <th class="px-3.5 py-3 text-left">年級／班別</th>
-                  <th id="femaleScoreHeader" class="px-3.5 py-3 text-right">成績</th>
-                  <th class="px-3.5 py-3 text-center">參賽狀態</th>
+                  <th class="px-3 py-2 text-center w-16">名次</th>
+                  <th class="px-3 py-2 text-left">班別/學號</th>
+                  <th class="px-3 py-2 text-left">姓名</th>
+                  <th class="px-3 py-2 text-right" id="femaleScoreHeader">成績</th>
+                  <th class="px-3 py-2 text-center">參賽狀態</th>
                 </tr>
               </thead>
-              <tbody id="femaleRankingBody" class="divide-y divide-slate-100 bg-white">
-                <!-- 由 JS 動態渲染 -->
-              </tbody>
+              <tbody id="femaleTableBody" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
         </div>
       </div>
     </section>
+
+    <!-- TAB 5: Selected Finalists Summary -->
+    <section id="tab-selected" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="px-4 py-3 bg-amber-50 border-b border-amber-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-amber-950">🏅 親親莊小運動會入圍參賽名單總表</h2>
+            <p class="text-xs text-amber-800">根據各項目男、女子組入圍名額（Top N）自動篩選，方便匯出作參賽名單。</p>
+          </div>
+          <span id="selectedTotalBadge" class="text-xs font-bold bg-amber-400 text-slate-900 px-3 py-1 rounded-full self-start sm:self-auto">
+            共 0 筆入圍紀錄
+          </span>
+        </div>
+
+        <div class="overflow-x-auto max-h-[600px] custom-scrollbar">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-100 sticky top-0 z-10 text-slate-700 font-bold">
+              <tr>
+                <th class="px-3 py-2.5 text-left">運動項目</th>
+                <th class="px-3 py-2.5 text-center">性別組別</th>
+                <th class="px-3 py-2.5 text-center">組內名次</th>
+                <th class="px-3 py-2.5 text-left">班別</th>
+                <th class="px-3 py-2.5 text-left">學號</th>
+                <th class="px-3 py-2.5 text-left">中文姓名</th>
+                <th class="px-3 py-2.5 text-left">英文姓名</th>
+                <th class="px-3 py-2.5 text-right">成績</th>
+              </tr>
+            </thead>
+            <tbody id="selectedTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
   </main>
 
-  <!-- 頁尾說明 -->
-  <footer class="bg-white border-t border-slate-200 mt-10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-      <div>
-        <strong>親親莊小運動會</strong> 參賽名單篩選與成績記錄系統（適用一至三年級・純前端靜態網頁可部署於 GitHub Pages）
-      </div>
-      <div>
-        資料儲存於瀏覽器 <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">localStorage</code>，建議定期匯出 Excel 備份。
-      </div>
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div>親親莊小運動會（一至三年級）成績記錄與參賽名單篩選系統 · 支援 GitHub Pages 靜態部署</div>
+      <div>資料自動暫存於瀏覽器 LocalStorage，建議定期使用「匯出 Excel」備份</div>
     </div>
   </footer>
 
-  <!-- 自訂確認對話框（取代 confirm） -->
-  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-fade-in">
-      <h3 id="confirmModalTitle" class="text-lg font-extrabold text-slate-900">確認操作</h3>
-      <p id="confirmModalMessage" class="text-sm text-slate-600 mt-2 leading-relaxed"></p>
-      <div class="mt-6 flex items-center justify-end gap-3">
-        <button
-          type="button"
-          onclick="closeConfirmModal()"
-          class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold cursor-pointer"
-        >
-          取消
-        </button>
-        <button
-          type="button"
-          id="confirmModalActionBtn"
-          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer"
-        >
-          確定執行
-        </button>
-      </div>
-    </div>
-  </div>
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white text-sm font-semibold px-4 py-3 rounded-xl shadow-xl border border-slate-700"></div>
 
   <script>
-    /**
-     * =========================================================================
-     * 親親莊小運動會參賽名單篩選與成績記錄系統 - 核心邏輯
-     * =========================================================================
-     */
+    // Embedded Official School Roster for Grade 1-3 (1A - 3D, 294 students)
+    const INITIAL_ROSTER_1_3 = [{"id": "STU_1A_01", "class": "1A", "grade": 1, "seatNo": 1, "chiName": "陳朗凡", "engName": "CHAN LONG FAN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_02", "class": "1A", "grade": 1, "seatNo": 2, "chiName": "陳允天", "engName": "CHAN WAN TIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_03", "class": "1A", "grade": 1, "seatNo": 3, "chiName": "周思菡", "engName": "CHAU SZE HAM", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_04", "class": "1A", "grade": 1, "seatNo": 4, "chiName": "張皓齊", "engName": "CHEUNG HO CHAI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_05", "class": "1A", "grade": 1, "seatNo": 5, "chiName": "張善知", "engName": "CHEUNG SIN CHI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_06", "class": "1A", "grade": 1, "seatNo": 6, "chiName": "符熙亮", "engName": "FU HEI LEONG", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_07", "class": "1A", "grade": 1, "seatNo": 7, "chiName": "官芊羽", "engName": "KOON CHIN YU", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_08", "class": "1A", "grade": 1, "seatNo": 8, "chiName": "鄺皓嵐", "engName": "KWONG HO LAAM", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_09", "class": "1A", "grade": 1, "seatNo": 9, "chiName": "鄺培賢", "engName": "KWONG PUI YIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_10", "class": "1A", "grade": 1, "seatNo": 10, "chiName": "黎芷妤", "engName": "LAI TSZ YU", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_11", "class": "1A", "grade": 1, "seatNo": 11, "chiName": "林晉標", "engName": "LAM CHUN BIU", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_12", "class": "1A", "grade": 1, "seatNo": 12, "chiName": "林柏樂", "engName": "LAM PAK LOK", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_13", "class": "1A", "grade": 1, "seatNo": 13, "chiName": "梁雅嵐", "engName": "LEUNG NGA NAM", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_14", "class": "1A", "grade": 1, "seatNo": 14, "chiName": "李芊瑤", "engName": "LI CHIN YIU", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_15", "class": "1A", "grade": 1, "seatNo": 15, "chiName": "梅樂然", "engName": "MUI LOK YIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_16", "class": "1A", "grade": 1, "seatNo": 16, "chiName": "吳紀韻", "engName": "NG KEI WAN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_17", "class": "1A", "grade": 1, "seatNo": 17, "chiName": "吳紀姸", "engName": "NG KEI YIN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_18", "class": "1A", "grade": 1, "seatNo": 18, "chiName": "吳梓宇", "engName": "NG TSZ YU", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_19", "class": "1A", "grade": 1, "seatNo": 19, "chiName": "潘睿曦", "engName": "PAN YUI HEI ALSTON", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_20", "class": "1A", "grade": 1, "seatNo": 20, "chiName": "關心兒", "engName": "ROBERTS RHIAN SUMYI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_21", "class": "1A", "grade": 1, "seatNo": 21, "chiName": "譚玥澄", "engName": "TAM YUET CHING SAMY", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_22", "class": "1A", "grade": 1, "seatNo": 22, "chiName": "鄧家謙", "engName": "TANG KA HIM", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_23", "class": "1A", "grade": 1, "seatNo": 23, "chiName": "蔡依宸", "engName": "TSAI JEANNE", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_24", "class": "1A", "grade": 1, "seatNo": 24, "chiName": "曾愷甯", "engName": "TSANG HOI NING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_25", "class": "1A", "grade": 1, "seatNo": 25, "chiName": "王竣熙", "engName": "WONG CHUN HEI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1A_26", "class": "1A", "grade": 1, "seatNo": 26, "chiName": "黃彥諾", "engName": "WONG YIN NOK", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_01", "class": "1B", "grade": 1, "seatNo": 1, "chiName": "陳柏熙", "engName": "CHAN PAK HEI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_02", "class": "1B", "grade": 1, "seatNo": 2, "chiName": "陳柏霖", "engName": "CHAN PAK LAM", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_03", "class": "1B", "grade": 1, "seatNo": 3, "chiName": "陳一和", "engName": "CHAN YAT WO AARON", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_04", "class": "1B", "grade": 1, "seatNo": 4, "chiName": "陳俞臻", "engName": "CHAN YU CHUN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_05", "class": "1B", "grade": 1, "seatNo": 5, "chiName": "張証皓", "engName": "CHEUNG CHING HO", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_06", "class": "1B", "grade": 1, "seatNo": 6, "chiName": "張幸怡", "engName": "CHEUNG HANG YI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_07", "class": "1B", "grade": 1, "seatNo": 7, "chiName": "張煜橦", "engName": "CHEUNG YUK TUNG", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_08", "class": "1B", "grade": 1, "seatNo": 8, "chiName": "蔡嘉妍", "engName": "CHOI GA YIN CHARLENE", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_09", "class": "1B", "grade": 1, "seatNo": 9, "chiName": "郭瓔儉", "engName": "GUO YING KIM", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_10", "class": "1B", "grade": 1, "seatNo": 10, "chiName": "何杏兒", "engName": "HO HANG YI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_11", "class": "1B", "grade": 1, "seatNo": 11, "chiName": "黃鈞滿", "engName": "HUANG JUNMAN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_12", "class": "1B", "grade": 1, "seatNo": 12, "chiName": "金仲賢", "engName": "KAM CHUNG YIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_13", "class": "1B", "grade": 1, "seatNo": 13, "chiName": "林晉毅", "engName": "LAM CHUN NGAI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_14", "class": "1B", "grade": 1, "seatNo": 14, "chiName": "李思晨", "engName": "LEE SEE SUN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_15", "class": "1B", "grade": 1, "seatNo": 15, "chiName": "羅嘉誠", "engName": "LO KA SHING", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_16", "class": "1B", "grade": 1, "seatNo": 16, "chiName": "盧芯盈", "engName": "LO SUM YING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_17", "class": "1B", "grade": 1, "seatNo": 17, "chiName": "吳浩正", "engName": "NG HO CHING HAROLD", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_18", "class": "1B", "grade": 1, "seatNo": 18, "chiName": "孫日焺", "engName": "SUEN YAT SING", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_19", "class": "1B", "grade": 1, "seatNo": 19, "chiName": "黃卓文", "engName": "WONG CHEUK MAN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1B_20", "class": "1B", "grade": 1, "seatNo": 20, "chiName": "楊惠妍", "engName": "YEUNG WAI YIN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_01", "class": "1C", "grade": 1, "seatNo": 1, "chiName": "畢珀圖", "engName": "BUT PAK TO", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_02", "class": "1C", "grade": 1, "seatNo": 2, "chiName": "陳筠霖", "engName": "CHAN KWAN LAM", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_03", "class": "1C", "grade": 1, "seatNo": 3, "chiName": "陳翊深", "engName": "CHAN YIK SUM", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_04", "class": "1C", "grade": 1, "seatNo": 4, "chiName": "陳玥僖", "engName": "CHAN YUET HEI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_05", "class": "1C", "grade": 1, "seatNo": 5, "chiName": "蔡樂希", "engName": "CHOY ANDREW", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_06", "class": "1C", "grade": 1, "seatNo": 6, "chiName": "徐柏希", "engName": "CHUI PAK HEI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_07", "class": "1C", "grade": 1, "seatNo": 7, "chiName": "杜泯錡", "engName": "DU MAN KI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_08", "class": "1C", "grade": 1, "seatNo": 8, "chiName": "姜子雄", "engName": "KEUNG TSZ HUNG", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_09", "class": "1C", "grade": 1, "seatNo": 9, "chiName": "黎柏朗", "engName": "LAI PAK LONG", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_10", "class": "1C", "grade": 1, "seatNo": 10, "chiName": "林幸鎣", "engName": "LAM HANG YING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_11", "class": "1C", "grade": 1, "seatNo": 11, "chiName": "劉允儀", "engName": "LAU JOANNA", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_12", "class": "1C", "grade": 1, "seatNo": 12, "chiName": "李熙辰", "engName": "LEE HEI SEN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_13", "class": "1C", "grade": 1, "seatNo": 13, "chiName": "李安琪", "engName": "LEE ON KI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_14", "class": "1C", "grade": 1, "seatNo": 14, "chiName": "李奕霖", "engName": "LEE YIK LAM", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_15", "class": "1C", "grade": 1, "seatNo": 15, "chiName": "彭悦瑛", "engName": "PANG YUET YING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_16", "class": "1C", "grade": 1, "seatNo": 16, "chiName": "雪天鎧", "engName": "SHERPA KHENCHE PALDEN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_17", "class": "1C", "grade": 1, "seatNo": 17, "chiName": "岑澄晞", "engName": "SHUM CHING HEI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_18", "class": "1C", "grade": 1, "seatNo": 18, "chiName": "蘇玥穎", "engName": "SO YUET WING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_19", "class": "1C", "grade": 1, "seatNo": 19, "chiName": "曾詠雅", "engName": "TSANG WING NGA", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_20", "class": "1C", "grade": 1, "seatNo": 20, "chiName": "謝卓軒", "engName": "TSE CHEUK HIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_21", "class": "1C", "grade": 1, "seatNo": 21, "chiName": "謝希悠", "engName": "TSE HEI YAU", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_22", "class": "1C", "grade": 1, "seatNo": 22, "chiName": "王蓀而", "engName": "WONG ARIA SUEN YI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_23", "class": "1C", "grade": 1, "seatNo": 23, "chiName": "黃諾澄", "engName": "WONG NOK CHING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_24", "class": "1C", "grade": 1, "seatNo": 24, "chiName": "姚栢軒", "engName": "YIU PAK HIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1C_25", "class": "1C", "grade": 1, "seatNo": 25, "chiName": "阮詩玥", "engName": "YUEN SZE YUET JAYCEE", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_01", "class": "1D", "grade": 1, "seatNo": 1, "chiName": "陳彥彰", "engName": "CHAN YIN CHEUNG JAX", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_02", "class": "1D", "grade": 1, "seatNo": 2, "chiName": "鄭宇軒", "engName": "CHENG YU HIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_03", "class": "1D", "grade": 1, "seatNo": 3, "chiName": "張斯雅", "engName": "CHEUNG SZE NGA CALISTA", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_04", "class": "1D", "grade": 1, "seatNo": 4, "chiName": "蔡卓熹", "engName": "CHOI CHEUK HEI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_05", "class": "1D", "grade": 1, "seatNo": 5, "chiName": "方浚宇", "engName": "FLORES JACOB", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_06", "class": "1D", "grade": 1, "seatNo": 6, "chiName": "何俊熹", "engName": "HO CHUN HEI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_07", "class": "1D", "grade": 1, "seatNo": 7, "chiName": "林銘晞", "engName": "LAM MING HEI DARREN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_08", "class": "1D", "grade": 1, "seatNo": 8, "chiName": "林芯妍", "engName": "LAM SUM YIN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_09", "class": "1D", "grade": 1, "seatNo": 9, "chiName": "劉宇軒", "engName": "LAU YU HIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_10", "class": "1D", "grade": 1, "seatNo": 10, "chiName": "梁愷晴", "engName": "LEUNG HOI CHING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_11", "class": "1D", "grade": 1, "seatNo": 11, "chiName": "梁一言", "engName": "LEUNG YAT YIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_12", "class": "1D", "grade": 1, "seatNo": 12, "chiName": "李言碩", "engName": "LI YINSHEK", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_13", "class": "1D", "grade": 1, "seatNo": 13, "chiName": "羅丞毅", "engName": "LO SHING NGAI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_14", "class": "1D", "grade": 1, "seatNo": 14, "chiName": "麥瑭", "engName": "MAK FRANCESCA", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_15", "class": "1D", "grade": 1, "seatNo": 15, "chiName": "彭奕喬", "engName": "PANG YIK KIU", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_16", "class": "1D", "grade": 1, "seatNo": 16, "chiName": "潘鎧晴", "engName": "POON HOI CHING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_17", "class": "1D", "grade": 1, "seatNo": 17, "chiName": "孫芷優", "engName": "SUEN TSZ YAU", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_18", "class": "1D", "grade": 1, "seatNo": 18, "chiName": "沈祉諾", "engName": "SUM TSZ NOK", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_19", "class": "1D", "grade": 1, "seatNo": 19, "chiName": "司徒奕曦", "engName": "SZETO YIK HEI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_20", "class": "1D", "grade": 1, "seatNo": 20, "chiName": "王嘉晴", "engName": "WONG KA CHING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_21", "class": "1D", "grade": 1, "seatNo": 21, "chiName": "黃梓蕾", "engName": "WONG TSZ LUI BIANCA", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_22", "class": "1D", "grade": 1, "seatNo": 22, "chiName": "黃芷悠", "engName": "WONG TSZ YAU", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_23", "class": "1D", "grade": 1, "seatNo": 23, "chiName": "楊柏延", "engName": "YANG PAK YIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_1D_24", "class": "1D", "grade": 1, "seatNo": 24, "chiName": "翁蘊", "engName": "YUNG WAN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_01", "class": "2A", "grade": 2, "seatNo": 1, "chiName": "陳希諾", "engName": "CHAN HEI NOK", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_02", "class": "2A", "grade": 2, "seatNo": 2, "chiName": "陳昊", "engName": "CHAN HO", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_03", "class": "2A", "grade": 2, "seatNo": 3, "chiName": "陳柏匡", "engName": "CHAN PAK HONG", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_04", "class": "2A", "grade": 2, "seatNo": 4, "chiName": "陳柏麟", "engName": "CHAN PAK LUN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_05", "class": "2A", "grade": 2, "seatNo": 5, "chiName": "張綺芯", "engName": "CHEUNG YEE SUM", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_06", "class": "2A", "grade": 2, "seatNo": 6, "chiName": "招焙睎", "engName": "CHIU PUI HEI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_07", "class": "2A", "grade": 2, "seatNo": 7, "chiName": "蔡康佑", "engName": "CHOI HONG YAU", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_08", "class": "2A", "grade": 2, "seatNo": 8, "chiName": "洪芯然", "engName": "HUNG SUM YIN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_09", "class": "2A", "grade": 2, "seatNo": 9, "chiName": "羗雨瀧", "engName": "KEUNG YU LUNG", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_10", "class": "2A", "grade": 2, "seatNo": 10, "chiName": "郭芯頤", "engName": "KWOK SUM YEE", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_11", "class": "2A", "grade": 2, "seatNo": 11, "chiName": "黎芯賢", "engName": "LAI SUM YIN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_12", "class": "2A", "grade": 2, "seatNo": 12, "chiName": "林方泰", "engName": "LAM FONG TAI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_13", "class": "2A", "grade": 2, "seatNo": 13, "chiName": "林樂曦", "engName": "LAM LOK HEI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_14", "class": "2A", "grade": 2, "seatNo": 14, "chiName": "梁曦文", "engName": "LEUNG HEI MAN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_15", "class": "2A", "grade": 2, "seatNo": 15, "chiName": "盧炫婍", "engName": "LO YUN KI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_16", "class": "2A", "grade": 2, "seatNo": 16, "chiName": "盧炫妙", "engName": "LO YUN MIU", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_17", "class": "2A", "grade": 2, "seatNo": 17, "chiName": "雷曦妍", "engName": "LUI HEI YIN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_18", "class": "2A", "grade": 2, "seatNo": 18, "chiName": "顏振皓", "engName": "NGAN CHUN HO", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_19", "class": "2A", "grade": 2, "seatNo": 19, "chiName": "宋梓愉", "engName": "SUNG TSZ YU", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_20", "class": "2A", "grade": 2, "seatNo": 20, "chiName": "湯俊軒", "engName": "TONG CHUN HIN TRAVIS", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_21", "class": "2A", "grade": 2, "seatNo": 21, "chiName": "徐梓添", "engName": "TSUI TSZ TIM", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_22", "class": "2A", "grade": 2, "seatNo": 22, "chiName": "黃浩銘", "engName": "WONG HO MING", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_23", "class": "2A", "grade": 2, "seatNo": 23, "chiName": "黃芷晴", "engName": "WONG TSZ CHING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2A_24", "class": "2A", "grade": 2, "seatNo": 24, "chiName": "王芷澄", "engName": "WONG TSZ CHING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_01", "class": "2B", "grade": 2, "seatNo": 1, "chiName": "蔡云舒", "engName": "CAI YUNSHU", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_02", "class": "2B", "grade": 2, "seatNo": 2, "chiName": "陳柏諾", "engName": "CHAN MYRON", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_03", "class": "2B", "grade": 2, "seatNo": 3, "chiName": "周芷涵", "engName": "CHAU TSZ HAM", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_04", "class": "2B", "grade": 2, "seatNo": 4, "chiName": "趙克旭", "engName": "CHIU HAK YUK", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_05", "class": "2B", "grade": 2, "seatNo": 5, "chiName": "趙皓銘", "engName": "CHIU HO MING", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_06", "class": "2B", "grade": 2, "seatNo": 6, "chiName": "焦薇薇", "engName": "CHIU MEI MEI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_07", "class": "2B", "grade": 2, "seatNo": 7, "chiName": "莊昊鎧", "engName": "CHONG HO HOI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_08", "class": "2B", "grade": 2, "seatNo": 8, "chiName": "鍾其鋒", "engName": "CHUNG KI FUNG", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_09", "class": "2B", "grade": 2, "seatNo": 9, "chiName": "范衍桐", "engName": "FAN YANTONG", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_10", "class": "2B", "grade": 2, "seatNo": 10, "chiName": "何鎧安", "engName": "HO HOI ON", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_11", "class": "2B", "grade": 2, "seatNo": 11, "chiName": "許珮琪", "engName": "HUI PUI KEI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_12", "class": "2B", "grade": 2, "seatNo": 12, "chiName": "林嘉盛", "engName": "LAM KA SHING", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_13", "class": "2B", "grade": 2, "seatNo": 13, "chiName": "李曉晴", "engName": "LI HIU CHING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_14", "class": "2B", "grade": 2, "seatNo": 14, "chiName": "柳佩琪", "engName": "NAU SARAH PUI KEI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_15", "class": "2B", "grade": 2, "seatNo": 15, "chiName": "吳倬賢", "engName": "NG CHEUK YIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_16", "class": "2B", "grade": 2, "seatNo": 16, "chiName": "包皓朗", "engName": "PAU HO LONG", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_17", "class": "2B", "grade": 2, "seatNo": 17, "chiName": "苏睿", "engName": "SU RUI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_18", "class": "2B", "grade": 2, "seatNo": 18, "chiName": "司徒紫彤", "engName": "SZETO TSZ TUNG", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_19", "class": "2B", "grade": 2, "seatNo": 19, "chiName": "鄧雅馨", "engName": "TANG NGA HING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_20", "class": "2B", "grade": 2, "seatNo": 20, "chiName": "黃芊曈", "engName": "WONG HEBE", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_21", "class": "2B", "grade": 2, "seatNo": 21, "chiName": "黃沛鍶", "engName": "WONG PUI SI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_22", "class": "2B", "grade": 2, "seatNo": 22, "chiName": "黃琛淇", "engName": "WONG SUM KI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_23", "class": "2B", "grade": 2, "seatNo": 23, "chiName": "黃梓妮", "engName": "WONG TSZ NI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_24", "class": "2B", "grade": 2, "seatNo": 24, "chiName": "黃子柔", "engName": "WONG TSZ YAU", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_25", "class": "2B", "grade": 2, "seatNo": 25, "chiName": "吴弘毅", "engName": "WU HONGYI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2B_26", "class": "2B", "grade": 2, "seatNo": 26, "chiName": "葉倬霖", "engName": "YIP ALVIN CHEUK LAM", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_01", "class": "2C", "grade": 2, "seatNo": 1, "chiName": "陳梓瑩", "engName": "CHAN TSZ YING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_02", "class": "2C", "grade": 2, "seatNo": 2, "chiName": "鄭凱倫", "engName": "CHENG HOI LUN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_03", "class": "2C", "grade": 2, "seatNo": 3, "chiName": "詹鈞量", "engName": "CHIM KWAN LEONG", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_04", "class": "2C", "grade": 2, "seatNo": 4, "chiName": "趙希明", "engName": "CHIU HEI MING", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_05", "class": "2C", "grade": 2, "seatNo": 5, "chiName": "郭豐肇", "engName": "GUO FUNG SIU", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_06", "class": "2C", "grade": 2, "seatNo": 6, "chiName": "何妍萱", "engName": "HO YIN HUEN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_07", "class": "2C", "grade": 2, "seatNo": 7, "chiName": "簡桸仴", "engName": "KAN HEI YUET LARISSA", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_08", "class": "2C", "grade": 2, "seatNo": 8, "chiName": "古浩賢", "engName": "KOO HO YIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_09", "class": "2C", "grade": 2, "seatNo": 9, "chiName": "林瑋舜", "engName": "LAM WAI SHUN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_10", "class": "2C", "grade": 2, "seatNo": 10, "chiName": "劉芊彤", "engName": "LAU CHIN TUNG", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_11", "class": "2C", "grade": 2, "seatNo": 11, "chiName": "梁智雯", "engName": "LEUNG KRISTAL", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_12", "class": "2C", "grade": 2, "seatNo": 12, "chiName": "李仟蕊", "engName": "LI MAYA CHIN YUI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_13", "class": "2C", "grade": 2, "seatNo": 13, "chiName": "廖卓賢", "engName": "LIU CHEUK YIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_14", "class": "2C", "grade": 2, "seatNo": 14, "chiName": "羅頌忻", "engName": "LO CHUNG YAN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_15", "class": "2C", "grade": 2, "seatNo": 15, "chiName": "麥凱程", "engName": "MAK HOI CHING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_16", "class": "2C", "grade": 2, "seatNo": 16, "chiName": "吳謙淳", "engName": "NG HIM SHUN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_17", "class": "2C", "grade": 2, "seatNo": 17, "chiName": "伍沛碩", "engName": "NG PUI SHEK", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_18", "class": "2C", "grade": 2, "seatNo": 18, "chiName": "鄧以菲", "engName": "TANG YI FEI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_19", "class": "2C", "grade": 2, "seatNo": 19, "chiName": "黃愷玥", "engName": "WONG HOI YUET", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_20", "class": "2C", "grade": 2, "seatNo": 20, "chiName": "嚴日朗", "engName": "YIM YAT LONG", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_21", "class": "2C", "grade": 2, "seatNo": 21, "chiName": "葉卓軒", "engName": "YIP CHEUK HIN TERRANCE", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_22", "class": "2C", "grade": 2, "seatNo": 22, "chiName": "葉穎霖", "engName": "YIP WING LAM", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2C_23", "class": "2C", "grade": 2, "seatNo": 23, "chiName": "余可悠", "engName": "YU HO YAU", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_01", "class": "2D", "grade": 2, "seatNo": 1, "chiName": "陳祉翹", "engName": "CHAN CHI KIU", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_02", "class": "2D", "grade": 2, "seatNo": 2, "chiName": "陳詩悦", "engName": "CHAN SZE YUET JESSICA", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_03", "class": "2D", "grade": 2, "seatNo": 3, "chiName": "張柏謙", "engName": "CHEUNG PAK HIM", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_04", "class": "2D", "grade": 2, "seatNo": 4, "chiName": "張以皓", "engName": "CHEUNG YEE HO ENOCH", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_05", "class": "2D", "grade": 2, "seatNo": 5, "chiName": "焦玥澄", "engName": "CHIU YUET CHING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_06", "class": "2D", "grade": 2, "seatNo": 6, "chiName": "鍾穎姸", "engName": "CHUNG WING YIN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_07", "class": "2D", "grade": 2, "seatNo": 7, "chiName": "馮裕軒", "engName": "FUNG YU HIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_08", "class": "2D", "grade": 2, "seatNo": 8, "chiName": "林潁桐", "engName": "LAM WING TUNG", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_09", "class": "2D", "grade": 2, "seatNo": 9, "chiName": "劉政逸", "engName": "LAU CHING YAT", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_10", "class": "2D", "grade": 2, "seatNo": 10, "chiName": "劉芯悅", "engName": "LAU SUM YUET", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_11", "class": "2D", "grade": 2, "seatNo": 11, "chiName": "羅曉穎", "engName": "LAW HIU WING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_12", "class": "2D", "grade": 2, "seatNo": 12, "chiName": "梁焯軒", "engName": "LEUNG CHEUK HIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_13", "class": "2D", "grade": 2, "seatNo": 13, "chiName": "龍敏謙", "engName": "LOONG MAN HIM", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_14", "class": "2D", "grade": 2, "seatNo": 14, "chiName": "文劍美", "engName": "MAN KIM MEI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_15", "class": "2D", "grade": 2, "seatNo": 15, "chiName": "吳凱喬", "engName": "NG HOI KIU", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_16", "class": "2D", "grade": 2, "seatNo": 16, "chiName": "魏耀恆", "engName": "NGAI YIU HANG", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_17", "class": "2D", "grade": 2, "seatNo": 17, "chiName": "潘星睿", "engName": "PUN SING YUI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_18", "class": "2D", "grade": 2, "seatNo": 18, "chiName": "佘泓星", "engName": "SHEA WAN SING LUKAS", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_19", "class": "2D", "grade": 2, "seatNo": 19, "chiName": "施旻君", "engName": "SZE MAN KWAN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_20", "class": "2D", "grade": 2, "seatNo": 20, "chiName": "譚智謙", "engName": "TAM CHI HIM", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_21", "class": "2D", "grade": 2, "seatNo": 21, "chiName": "黃渝淇", "engName": "WONG YUKI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_22", "class": "2D", "grade": 2, "seatNo": 22, "chiName": "邱俊傑", "engName": "YAU CHUN KIT", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_2D_23", "class": "2D", "grade": 2, "seatNo": 23, "chiName": "邱梓芊", "engName": "YAU TSZ CHIN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_01", "class": "3A", "grade": 3, "seatNo": 1, "chiName": "區絡然", "engName": "AU LOK YIN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_02", "class": "3A", "grade": 3, "seatNo": 2, "chiName": "朱樂遙", "engName": "CHU LOK YIU", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_03", "class": "3A", "grade": 3, "seatNo": 3, "chiName": "杜濼麒", "engName": "DU LOK KI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_04", "class": "3A", "grade": 3, "seatNo": 4, "chiName": "霍恩雅", "engName": "FOK YAN NGA", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_05", "class": "3A", "grade": 3, "seatNo": 5, "chiName": "何靖藍", "engName": "HO CHING NAM", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_06", "class": "3A", "grade": 3, "seatNo": 6, "chiName": "林靖柔", "engName": "LAM CHING YAU", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_07", "class": "3A", "grade": 3, "seatNo": 7, "chiName": "林天悅", "engName": "LAM TIN YUET", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_08", "class": "3A", "grade": 3, "seatNo": 8, "chiName": "梁喬珀", "engName": "LEONG KIU PAK", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_09", "class": "3A", "grade": 3, "seatNo": 9, "chiName": "李晉兒", "engName": "LI CHUN YI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_10", "class": "3A", "grade": 3, "seatNo": 10, "chiName": "李心妤", "engName": "LI SUM YU", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_11", "class": "3A", "grade": 3, "seatNo": 11, "chiName": "李泓亮", "engName": "LI WANG LEONG", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_12", "class": "3A", "grade": 3, "seatNo": 12, "chiName": "李梓雯", "engName": "LI ZI WEN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_13", "class": "3A", "grade": 3, "seatNo": 13, "chiName": "文竣宥", "engName": "MAN CHUN YAU", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_14", "class": "3A", "grade": 3, "seatNo": 14, "chiName": "伍梓灝", "engName": "NG TSZ HO KASPER", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_15", "class": "3A", "grade": 3, "seatNo": 15, "chiName": "潘俊傑", "engName": "POON CHUN KIT", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_16", "class": "3A", "grade": 3, "seatNo": 16, "chiName": "潘帥亨", "engName": "POON SHUI HENG GOLDY", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_17", "class": "3A", "grade": 3, "seatNo": 17, "chiName": "雪壬愷", "engName": "SHERPA TENZIN YANGKEY", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_18", "class": "3A", "grade": 3, "seatNo": 18, "chiName": "鄧澤朗", "engName": "TANG CHAK LONG", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_19", "class": "3A", "grade": 3, "seatNo": 19, "chiName": "唐梓桓", "engName": "TONG TSZ WUN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_20", "class": "3A", "grade": 3, "seatNo": 20, "chiName": "黃栩澄", "engName": "WONG HUI CHING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_21", "class": "3A", "grade": 3, "seatNo": 21, "chiName": "黃迅宇", "engName": "WONG SHUN YU", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_22", "class": "3A", "grade": 3, "seatNo": 22, "chiName": "胡晉熙", "engName": "WU CHUN HEI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_23", "class": "3A", "grade": 3, "seatNo": 23, "chiName": "胡可証", "engName": "WU HO CHING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_24", "class": "3A", "grade": 3, "seatNo": 24, "chiName": "鄔嘉樂", "engName": "WU KA LOK", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_25", "class": "3A", "grade": 3, "seatNo": 25, "chiName": "胡家誠", "engName": "WU KA SHING", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3A_26", "class": "3A", "grade": 3, "seatNo": 26, "chiName": "張楚彤", "engName": "ZHANG CHO TUNG", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_01", "class": "3B", "grade": 3, "seatNo": 1, "chiName": "區博文", "engName": "AU POK MAN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_02", "class": "3B", "grade": 3, "seatNo": 2, "chiName": "陳婧怡", "engName": "CHAN CHING YI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_03", "class": "3B", "grade": 3, "seatNo": 3, "chiName": "陳柏翹", "engName": "CHAN PAK KIU", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_04", "class": "3B", "grade": 3, "seatNo": 4, "chiName": "張洺胤", "engName": "CHEUNG MING YAN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_05", "class": "3B", "grade": 3, "seatNo": 5, "chiName": "蔡梓宸", "engName": "CHOI TSZ SEN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_06", "class": "3B", "grade": 3, "seatNo": 6, "chiName": "儲思佳", "engName": "CHU SIJIA", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_07", "class": "3B", "grade": 3, "seatNo": 7, "chiName": "顧開文", "engName": "GU KEVIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_08", "class": "3B", "grade": 3, "seatNo": 8, "chiName": "姚君睿", "engName": "IU KWAN YUI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_09", "class": "3B", "grade": 3, "seatNo": 9, "chiName": "黎柏成", "engName": "LAI PAK SHING", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_10", "class": "3B", "grade": 3, "seatNo": 10, "chiName": "林倬豪", "engName": "LAM CHEUK HO", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_11", "class": "3B", "grade": 3, "seatNo": 11, "chiName": "劉子澄", "engName": "LAU TSZ CHING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_12", "class": "3B", "grade": 3, "seatNo": 12, "chiName": "李柏林", "engName": "LEE PAK LAM", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_13", "class": "3B", "grade": 3, "seatNo": 13, "chiName": "林建宇", "engName": "LIN JIANYU", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_14", "class": "3B", "grade": 3, "seatNo": 14, "chiName": "勞晟翀", "engName": "LO SHING CHUNG", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_15", "class": "3B", "grade": 3, "seatNo": 15, "chiName": "羅丞軒", "engName": "LO SHING HIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_16", "class": "3B", "grade": 3, "seatNo": 16, "chiName": "吳祖傑", "engName": "NG CHO KIT", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_17", "class": "3B", "grade": 3, "seatNo": 17, "chiName": "吳苡沫", "engName": "NG YI MUT", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_18", "class": "3B", "grade": 3, "seatNo": 18, "chiName": "徐梓瑤", "engName": "TSUI TSZ YIU CLARISSA", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_19", "class": "3B", "grade": 3, "seatNo": 19, "chiName": "黃洛鋋", "engName": "WONG LOK YIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_20", "class": "3B", "grade": 3, "seatNo": 20, "chiName": "王子瑋", "engName": "WONG TSZ WAI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_21", "class": "3B", "grade": 3, "seatNo": 21, "chiName": "黃日行", "engName": "WONG YAT HANG ANSON", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_22", "class": "3B", "grade": 3, "seatNo": 22, "chiName": "黃語浚", "engName": "WONG YU CHUN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_23", "class": "3B", "grade": 3, "seatNo": 23, "chiName": "邱曼露", "engName": "YAU MAN LO LUNA", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_24", "class": "3B", "grade": 3, "seatNo": 24, "chiName": "葉智凌", "engName": "YIP CHI LING", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_25", "class": "3B", "grade": 3, "seatNo": 25, "chiName": "袁景泓", "engName": "YUAN KING WANG", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_26", "class": "3B", "grade": 3, "seatNo": 26, "chiName": "詹珠彤", "engName": "ZHAN CHU TUNG JEANNE", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3B_27", "class": "3B", "grade": 3, "seatNo": 27, "chiName": "鍾嘉諾", "engName": "ZHONG JIANUO", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_01", "class": "3C", "grade": 3, "seatNo": 1, "chiName": "陳芊媃", "engName": "CHAN CHIN YAU", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_02", "class": "3C", "grade": 3, "seatNo": 2, "chiName": "陳曦潼", "engName": "CHAN HEI TUNG", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_03", "class": "3C", "grade": 3, "seatNo": 3, "chiName": "陳希姸", "engName": "CHAN HEI YIN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_04", "class": "3C", "grade": 3, "seatNo": 4, "chiName": "鄭卓晞", "engName": "CHENG CHEUK HEI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_05", "class": "3C", "grade": 3, "seatNo": 5, "chiName": "鄭書逸", "engName": "CHENG SHU YAT", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_06", "class": "3C", "grade": 3, "seatNo": 6, "chiName": "張善愉", "engName": "CHEUNG SIN YU", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_07", "class": "3C", "grade": 3, "seatNo": 7, "chiName": "方皓琳", "engName": "FONG HO LAM KATRINA", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_08", "class": "3C", "grade": 3, "seatNo": 8, "chiName": "高穎琳", "engName": "KO WING LAM", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_09", "class": "3C", "grade": 3, "seatNo": 9, "chiName": "江詠珊", "engName": "KONG WING SHAN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_10", "class": "3C", "grade": 3, "seatNo": 10, "chiName": "黎嘉熙", "engName": "LAI KA HEI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_11", "class": "3C", "grade": 3, "seatNo": 11, "chiName": "黎梓塱", "engName": "LAI TSZ LONG", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_12", "class": "3C", "grade": 3, "seatNo": 12, "chiName": "劉俊樂", "engName": "LAU CHUN LOK", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_13", "class": "3C", "grade": 3, "seatNo": 13, "chiName": "劉柏軒", "engName": "LAU PAK HIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_14", "class": "3C", "grade": 3, "seatNo": 14, "chiName": "李天仁", "engName": "LEE TIN YAN DAVE", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_15", "class": "3C", "grade": 3, "seatNo": 15, "chiName": "施惠寧", "engName": "SZE WAI NING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_16", "class": "3C", "grade": 3, "seatNo": 16, "chiName": "鄧雅殷", "engName": "TANG NGA YAN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_17", "class": "3C", "grade": 3, "seatNo": 17, "chiName": "李永逸", "engName": "THAW-HTIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_18", "class": "3C", "grade": 3, "seatNo": 18, "chiName": "蔡閎智", "engName": "TSAI NOAH", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_19", "class": "3C", "grade": 3, "seatNo": 19, "chiName": "謝瀚陞", "engName": "TSE HON SING NOAH", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_20", "class": "3C", "grade": 3, "seatNo": 20, "chiName": "胡天藍", "engName": "WU TIN LAM", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_21", "class": "3C", "grade": 3, "seatNo": 21, "chiName": "胡天蔚", "engName": "WU TIN WAI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_22", "class": "3C", "grade": 3, "seatNo": 22, "chiName": "胡天陽", "engName": "WU TIN YEUNG", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_23", "class": "3C", "grade": 3, "seatNo": 23, "chiName": "丘展朗", "engName": "YAU CHIN LONG", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3C_24", "class": "3C", "grade": 3, "seatNo": 24, "chiName": "楊茗晴", "engName": "YEUNG MING CHING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_01", "class": "3D", "grade": 3, "seatNo": 1, "chiName": "陳希兒", "engName": "CHAN HEI YI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_02", "class": "3D", "grade": 3, "seatNo": 2, "chiName": "陳境逸", "engName": "CHAN KING YAT", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_03", "class": "3D", "grade": 3, "seatNo": 3, "chiName": "鄭穎詩", "engName": "CHENG WING SZE", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_04", "class": "3D", "grade": 3, "seatNo": 4, "chiName": "蔡眷諾", "engName": "CHOI KUEN LOK", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_05", "class": "3D", "grade": 3, "seatNo": 5, "chiName": "周曦澄", "engName": "CHOW HEI CHING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_06", "class": "3D", "grade": 3, "seatNo": 6, "chiName": "高子淇", "engName": "GAO ZIQI", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_07", "class": "3D", "grade": 3, "seatNo": 7, "chiName": "郭浠文", "engName": "KWOK HEI MAN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_08", "class": "3D", "grade": 3, "seatNo": 8, "chiName": "林銘淳", "engName": "LAM MING SHUN DESMOND", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_09", "class": "3D", "grade": 3, "seatNo": 9, "chiName": "劉凱言", "engName": "LAU HOI YIN JASPER", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_10", "class": "3D", "grade": 3, "seatNo": 10, "chiName": "劉洪霖", "engName": "LAU HUNG LAM", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_11", "class": "3D", "grade": 3, "seatNo": 11, "chiName": "李柏熹", "engName": "LI PAK HEI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_12", "class": "3D", "grade": 3, "seatNo": 12, "chiName": "李柏樂", "engName": "LI PAK LOK", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_13", "class": "3D", "grade": 3, "seatNo": 13, "chiName": "李宇軒", "engName": "LI YU HIN", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_14", "class": "3D", "grade": 3, "seatNo": 14, "chiName": "廖柏希", "engName": "LIU PAK HEI", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_15", "class": "3D", "grade": 3, "seatNo": 15, "chiName": "羅嘉琳", "engName": "LO KA LAM", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_16", "class": "3D", "grade": 3, "seatNo": 16, "chiName": "麥稀澄", "engName": "MAK HEI CHING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_17", "class": "3D", "grade": 3, "seatNo": 17, "chiName": "魏曉璇", "engName": "NGAI HIU SHUEN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_18", "class": "3D", "grade": 3, "seatNo": 18, "chiName": "孫芷渝", "engName": "SUEN TSZ YU", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_19", "class": "3D", "grade": 3, "seatNo": 19, "chiName": "鄧善殷", "engName": "TANG SIN YAN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_20", "class": "3D", "grade": 3, "seatNo": 20, "chiName": "童文涵", "engName": "TONG WEN HAN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_21", "class": "3D", "grade": 3, "seatNo": 21, "chiName": "曾芷澄", "engName": "TSANG TSZ CHING", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_22", "class": "3D", "grade": 3, "seatNo": 22, "chiName": "曾泓哲", "engName": "TSANG WANG CHIT", "gender": "M", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_23", "class": "3D", "grade": 3, "seatNo": 23, "chiName": "王芍之", "engName": "WONG CHEUK G JAZZ", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_24", "class": "3D", "grade": 3, "seatNo": 24, "chiName": "黃僖悅", "engName": "WONG HEI YUET", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_25", "class": "3D", "grade": 3, "seatNo": 25, "chiName": "黃思瑄", "engName": "WONG SZE HUEN", "gender": "F", "run28": null, "longJump": null, "softball": null}, {"id": "STU_3D_26", "class": "3D", "grade": 3, "seatNo": 26, "chiName": "胡仲希", "engName": "WU CHUNG HEI", "gender": "M", "run28": null, "longJump": null, "softball": null}];
 
-    const STORAGE_KEY = 'chinching_sports_day_records_v1';
+    const STORAGE_KEY = 'chin_chin_chong_sports_day_1_3_v2';
 
-    // 各運動項目設定：
-    // - run28: 28米（秒），預設由小到大（最快到最慢）
-    // - longJump: 跳遠（米），預設由大到小（最遠到最近）
-    // - softball: 擲壘球（米），預設由大到小（最遠到最近）
-    const EVENT_CONFIG = {
+    const EVENTS_CONFIG = {
       run28: {
         key: 'run28',
-        field: 'run28',
-        title: '28米參賽名單排行榜',
-        badgeIcon: '⚡',
-        badgeLabel: '28米短跑項目',
-        subtitle: '預設由最快到最慢排列（秒數越小越快），支援一鍵切換排序與自訂入圍名額',
+        label: '28米',
         unit: '秒',
-        headerLabel: '28米成績（秒）',
         defaultAsc: true,
-        ascLabel: '最快 → 最慢（由小到大）',
-        descLabel: '最慢 → 最快（由大到小）'
+        ascText: '最快 → 最慢（由小到大）',
+        descText: '最慢 → 最快（由大到小）',
+        subtitleDefault: '28米賽跑：數值越小代表越快，預設由最快到最慢排列。'
       },
       longJump: {
         key: 'longJump',
-        field: 'longJump',
-        title: '跳遠參賽名單排行榜',
-        badgeIcon: '🦘',
-        badgeLabel: '跳遠項目',
-        subtitle: '預設由最遠到最近排列（米數越大越遠），支援一鍵切換排序與自訂入圍名額',
+        label: '跳遠',
         unit: '米',
-        headerLabel: '跳遠成績（米）',
         defaultAsc: false,
-        ascLabel: '最近 → 最遠（由小到大）',
-        descLabel: '最遠 → 最近（由大到小）'
+        ascText: '最近 → 最遠（由小到大）',
+        descText: '最遠 → 最近（由大到小）',
+        subtitleDefault: '跳遠項目：數值越大代表越遠，預設由最遠到最近排列。'
       },
       softball: {
         key: 'softball',
-        field: 'softball',
-        title: '擲壘球參賽名單排行榜',
-        badgeIcon: '🥎',
-        badgeLabel: '擲壘球項目',
-        subtitle: '預設由最遠到最近排列（米數越大越遠），支援一鍵切換排序與自訂入圍名額',
+        label: '擲壘球',
         unit: '米',
-        headerLabel: '擲壘球成績（米）',
         defaultAsc: false,
-        ascLabel: '最近 → 最遠（由小到大）',
-        descLabel: '最遠 → 最近（由大到小）'
+        ascText: '最近 → 最遠（由小到大）',
+        descText: '最遠 → 最近（由大到小）',
+        subtitleDefault: '擲壘球項目：數值越大代表越遠，預設由最遠到最近排列。'
       }
     };
 
-    // 應用程式狀態
-    let students = [];
-    let currentTab = 'overview'; // 'overview' | 'run28' | 'longJump' | 'softball'
-    let sortAscState = {
-      run28: true,
-      longJump: false,
-      softball: false
+    let state = {
+      students: [],
+      activeTab: 'roster',
+      genderDisplayMode: 'BOTH',
+      quota: 8,
+      sortOrders: {
+        run28: true,
+        longJump: false,
+        softball: false
+      }
     };
-    let pendingConfirmCallback = null;
 
-    // 示範資料（涵蓋一至三年級、男女組及三項成績）
-    const SAMPLE_STUDENTS = [
-      { id: 's1', studentNo: '1A01', name: '陳子轩', grade: '一年級', className: '1A', gender: '男', run28: 6.45, longJump: 1.52, softball: 9.20 },
-      { id: 's2', studentNo: '1A02', name: '林柏宇', grade: '一年級', className: '1A', gender: '男', run28: 6.12, longJump: 1.68, softball: 10.50 },
-      { id: 's3', studentNo: '1B03', name: '黃嘉豪', grade: '一年級', className: '1B', gender: '男', run28: 6.78, longJump: 1.40, softball: 8.40 },
-      { id: 's4', studentNo: '1A04', name: '張詠琪', grade: '一年級', className: '1A', gender: '女', run28: 6.55, longJump: 1.48, softball: 7.80 },
-      { id: 's5', studentNo: '1B05', name: '李心怡', grade: '一年級', className: '1B', gender: '女', run28: 6.29, longJump: 1.60, softball: 8.65 },
-      { id: 's6', studentNo: '1B06', name: '吳芷晴', grade: '一年級', className: '1B', gender: '女', run28: 6.91, longJump: 1.32, softball: 6.90 },
-
-      { id: 's7', studentNo: '2A01', name: '周俊傑', grade: '二年級', className: '2A', gender: '男', run28: 5.58, longJump: 1.95, softball: 14.20 },
-      { id: 's8', studentNo: '2A02', name: '鄭家樂', grade: '二年級', className: '2A', gender: '男', run28: 5.84, longJump: 1.82, softball: 12.75 },
-      { id: 's9', studentNo: '2B03', name: '許梓峰', grade: '二年級', className: '2B', gender: '男', run28: 5.41, longJump: 2.04, softball: '15.10' },
-      { id: 's10', studentNo: '2A04', name: '曾樂瑤', grade: '二年級', className: '2A', gender: '女', run28: 5.72, longJump: 1.78, softball: 10.80 },
-      { id: 's11', studentNo: '2B05', name: '蔡詩雅', grade: '二年級', className: '2B', gender: '女', run28: 5.63, longJump: 1.86, softball: 11.45 },
-      { id: 's12', studentNo: '2B06', name: '梁慧琳', grade: '二年級', className: '2B', gender: '女', run28: 6.05, longJump: 1.65, softball: 9.60 },
-
-      { id: 's13', studentNo: '3A01', name: '何卓朗', grade: '三年級', className: '3A', gender: '男', run28: 4.98, longJump: 2.32, softball: 19.40 },
-      { id: 's14', studentNo: '3A02', name: '馬希文', grade: '三年級', className: '3A', gender: '男', run28: 5.15, longJump: 2.18, softball: 17.85 },
-      { id: 's15', studentNo: '3B03', name: '羅浩然', grade: '三年級', className: '3B', gender: '男', run28: 4.89, longJump: 2.40, softball: 20.60 },
-      { id: 's16', studentNo: '3A04', name: '邱穎彤', grade: '三年級', className: '3A', gender: '女', run28: 5.12, longJump: 2.10, softball: 14.50 },
-      { id: 's17', studentNo: '3B05', name: '謝嘉敏', grade: '三年級', className: '3B', gender: '女', run28: 5.26, longJump: 1.98, softball: 13.20 },
-      { id: 's18', studentNo: '3B06', name: '蘇諾晴', grade: '三年級', className: '3B', gender: '女', run28: 5.04, longJump: 2.15, softball: 15.30 }
-    ].map(item => ({
-      ...item,
-      run28: parseNullableNumber(item.run28),
-      longJump: parseNullableNumber(item.longJump),
-      softball: parseNullableNumber(item.softball)
-    }));
-
-    /**
-     * 初始化應用程式
-     */
-    function initApp() {
-      loadFromStorage();
-      switchTab('overview');
-      renderAll();
+    function cloneInitialRoster() {
+      return INITIAL_ROSTER_1_3.map(s => ({ ...s }));
     }
 
-    /**
-     * 轉換為可運算的數字或 null
-     */
-    function parseNullableNumber(val) {
-      if (val === null || val === undefined || val === '') return null;
-      const num = Number(val);
-      return Number.isFinite(num) && num >= 0 ? Number(num.toFixed(2)) : null;
-    }
-
-    /**
-     * 從 localStorage 載入資料
-     */
-    function loadFromStorage() {
+    function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            students = parsed.map(s => ({
-              id: s.id || generateId(),
-              studentNo: String(s.studentNo || '').trim(),
-              name: String(s.name || '').trim(),
-              grade: normalizeGrade(s.grade),
-              className: String(s.className || '').trim(),
-              gender: normalizeGender(s.gender),
-              run28: parseNullableNumber(s.run28),
-              longJump: parseNullableNumber(s.longJump),
-              softball: parseNullableNumber(s.softball)
-            }));
+          if (Array.isArray(parsed.students) && parsed.students.length > 0) {
+            state.students = parsed.students;
+            if (parsed.quota) state.quota = Number(parsed.quota) || 8;
+            if (parsed.sortOrders) {
+              state.sortOrders = { ...state.sortOrders, ...parsed.sortOrders };
+            }
+            document.getElementById('quotaInput').value = state.quota;
             return;
           }
         }
-        // 若首次開啟且無資料，自動載入示範資料讓老師能立即體驗
-        students = JSON.parse(JSON.stringify(SAMPLE_STUDENTS));
-        saveToStorage();
-      } catch (err) {
-        console.error('讀取本機資料失敗：', err);
-        students = [];
-        showBanner('讀取本機暫存資料時發生錯誤，已改為空白清單。', 'error');
+      } catch (e) {
+        console.warn('Failed to parse localStorage:', e);
       }
+      state.students = cloneInitialRoster();
+      saveState();
     }
 
-    /**
-     * 儲存至 localStorage
-     */
-    function saveToStorage() {
+    function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
-      } catch (err) {
-        console.error('儲存至 localStorage 失敗：', err);
-        showBanner('無法儲存至瀏覽器本機空間，請留意匯出 Excel 備份。', 'warning');
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          students: state.students,
+          quota: state.quota,
+          sortOrders: state.sortOrders
+        }));
+      } catch (e) {
+        console.warn('Failed to save localStorage:', e);
       }
     }
 
-    /**
-     * 產生唯一 ID
-     */
-    function generateId() {
-      return 'stu_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
-    }
-
-    /**
-     * 標準化年級名稱
-     */
-    function normalizeGrade(val) {
-      const str = String(val || '').trim();
-      if (str.includes('一') || str === '1' || str === 'P1' || str === '1年級') return '一年級';
-      if (str.includes('二') || str === '2' || str === 'P2' || str === '2年級') return '二年級';
-      if (str.includes('三') || str === '3' || str === 'P3' || str === '3年級') return '三年級';
-      return '一年級';
-    }
-
-    /**
-     * 標準化性別
-     */
-    function normalizeGender(val) {
-      const str = String(val || '').trim();
-      if (str === '女' || str === '女子' || str === '女子組' || str.toUpperCase() === 'F' || str.toUpperCase() === 'FEMALE') {
-        return '女';
-      }
-      return '男';
-    }
-
-    /**
-     * 顯示狀態提示列
-     */
-    function showBanner(message, type = 'info') {
-      const banner = document.getElementById('statusBanner');
-      const icon = document.getElementById('statusIcon');
-      const text = document.getElementById('statusText');
-
-      banner.classList.remove(
-        'hidden',
-        'bg-blue-50', 'border-blue-200', 'text-blue-800',
-        'bg-emerald-50', 'border-emerald-200', 'text-emerald-800',
-        'bg-amber-50', 'border-amber-200', 'text-amber-800',
-        'bg-rose-50', 'border-rose-200', 'text-rose-800'
-      );
-
+    function showToast(msg, type = 'info') {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.className = 'fixed bottom-5 right-5 z-50 max-w-sm text-white text-sm font-semibold px-4 py-3 rounded-xl shadow-xl border transition';
       if (type === 'success') {
-        banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
-        icon.textContent = '✅';
-      } else if (type === 'warning') {
-        banner.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
-        icon.textContent = '⚠️';
+        toast.classList.add('bg-emerald-700', 'border-emerald-500');
       } else if (type === 'error') {
-        banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
-        icon.textContent = '❌';
+        toast.classList.add('bg-rose-700', 'border-rose-500');
       } else {
-        banner.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-800');
-        icon.textContent = 'ℹ️';
+        toast.classList.add('bg-slate-900', 'border-slate-700');
       }
-
-      text.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
     }
 
-    function hideBanner() {
-      document.getElementById('statusBanner').classList.add('hidden');
-    }
-
-    /**
-     * 切換主分頁
-     */
     function switchTab(tabName) {
-      currentTab = tabName;
-
-      // 更新分頁按鈕樣式
+      state.activeTab = tabName;
       document.querySelectorAll('.tab-btn').forEach(btn => {
-        const isActive = btn.dataset.tab === tabName;
-        btn.className = isActive
-          ? 'tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-extrabold transition flex items-center gap-2 cursor-pointer bg-white text-blue-700 shadow'
-          : 'tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 cursor-pointer text-blue-100 hover:bg-white/15 hover:text-white';
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
       });
 
-      const overviewPanel = document.getElementById('panel-overview');
-      const rankingPanel = document.getElementById('panel-ranking');
+      document.getElementById('tab-roster').classList.toggle('hidden', tabName !== 'roster');
+      document.getElementById('tab-leaderboard').classList.toggle('hidden', !['run28', 'longJump', 'softball'].includes(tabName));
+      document.getElementById('tab-selected').classList.toggle('hidden', tabName !== 'selected');
+      document.getElementById('rankingControls').classList.toggle('hidden', !['run28', 'longJump', 'softball'].includes(tabName));
 
-      if (tabName === 'overview') {
-        overviewPanel.classList.remove('hidden');
-        rankingPanel.classList.add('hidden');
-        renderOverviewTable();
-      } else {
-        overviewPanel.classList.add('hidden');
-        rankingPanel.classList.remove('hidden');
-        setupRankingHeader(tabName);
-        renderRankingView();
-      }
-    }
-
-    /**
-     * 設定目前運動項目的標題與排序按鈕文字
-     */
-    function setupRankingHeader(eventKey) {
-      const cfg = EVENT_CONFIG[eventKey];
-      if (!cfg) return;
-
-      document.getElementById('rankingBadgeIcon').textContent = cfg.badgeIcon;
-      document.getElementById('rankingBadgeLabel').textContent = cfg.badgeLabel;
-      document.getElementById('rankingHeading').textContent = cfg.title;
-      document.getElementById('rankingSubtitle').textContent = cfg.subtitle;
-      document.getElementById('maleScoreHeader').textContent = cfg.headerLabel;
-      document.getElementById('femaleScoreHeader').textContent = cfg.headerLabel;
-
-      updateSortDirectionButton(eventKey);
-    }
-
-    /**
-     * 更新排序方向按鈕顯示
-     */
-    function updateSortDirectionButton(eventKey) {
-      const cfg = EVENT_CONFIG[eventKey];
-      const isAsc = sortAscState[eventKey];
-      document.getElementById('sortDirectionLabel').textContent = isAsc ? cfg.ascLabel : cfg.descLabel;
-    }
-
-    /**
-     * 切換目前項目的排序方向
-     */
-    function toggleSortDirection() {
-      if (!EVENT_CONFIG[currentTab]) return;
-      sortAscState[currentTab] = !sortAscState[currentTab];
-      updateSortDirectionButton(currentTab);
-      renderRankingView();
-    }
-
-    /**
-     * 處理新增或編輯學生表單送出
-     */
-    function handleFormSubmit(event) {
-      event.preventDefault();
-
-      const editingId = document.getElementById('editingId').value.trim();
-      const studentNo = document.getElementById('studentNo').value.trim();
-      const name = document.getElementById('studentName').value.trim();
-      const grade = document.getElementById('studentGrade').value;
-      const className = document.getElementById('studentClass').value.trim();
-      const gender = document.getElementById('studentGender').value;
-      const run28 = parseNullableNumber(document.getElementById('scoreRun28').value);
-      const longJump = parseNullableNumber(document.getElementById('scoreLongJump').value);
-      const softball = parseNullableNumber(document.getElementById('scoreSoftball').value);
-
-      if (!studentNo || !name) {
-        showBanner('請填寫完整的學號／座號與學生姓名。', 'warning');
-        return;
-      }
-
-      if (editingId) {
-        const idx = students.findIndex(s => s.id === editingId);
-        if (idx !== -1) {
-          students[idx] = {
-            ...students[idx],
-            studentNo,
-            name,
-            grade,
-            className,
-            gender,
-            run28,
-            longJump,
-            softball
-          };
-          saveToStorage();
-          renderAll();
-          resetForm();
-          showBanner(`已更新「${name}（${grade}・${gender}組）」的資料與成績。`, 'success');
-          return;
-        }
-      }
-
-      const newStudent = {
-        id: generateId(),
-        studentNo,
-        name,
-        grade,
-        className,
-        gender,
-        run28,
-        longJump,
-        softball
-      };
-
-      students.unshift(newStudent);
-      saveToStorage();
       renderAll();
-      resetForm();
-      showBanner(`已新增「${name}（${grade}・${gender}組）」的成績記錄。`, 'success');
     }
 
-    /**
-     * 載入學生資料至表單進行編輯
-     */
-    function editStudent(id) {
-      const target = students.find(s => s.id === id);
-      if (!target) return;
-
-      document.getElementById('editingId').value = target.id;
-      document.getElementById('studentNo').value = target.studentNo;
-      document.getElementById('studentName').value = target.name;
-      document.getElementById('studentGrade').value = target.grade;
-      document.getElementById('studentClass').value = target.className || '';
-      document.getElementById('studentGender').value = target.gender;
-      document.getElementById('scoreRun28').value = target.run28 !== null ? target.run28 : '';
-      document.getElementById('scoreLongJump').value = target.longJump !== null ? target.longJump : '';
-      document.getElementById('scoreSoftball').value = target.softball !== null ? target.softball : '';
-
-      document.getElementById('formTitle').textContent = `✏️ 編輯學生資料：${target.name}`;
-      document.getElementById('submitFormBtn').textContent = '更新資料';
-      document.getElementById('cancelEditBtn').classList.remove('hidden');
-
-      switchTab('overview');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    function onQuotaChange() {
+      const val = parseInt(document.getElementById('quotaInput').value, 10);
+      state.quota = (!isNaN(val) && val >= 1) ? val : 8;
+      document.getElementById('quotaInput').value = state.quota;
+      saveState();
+      renderAll();
     }
 
-    /**
-     * 重設表單
-     */
-    function resetForm() {
-      document.getElementById('studentForm').reset();
-      document.getElementById('editingId').value = '';
-      document.getElementById('formTitle').textContent = '➕ 新增學生與運動成績';
-      document.getElementById('submitFormBtn').textContent = '儲存學生資料';
-      document.getElementById('cancelEditBtn').classList.add('hidden');
+    function clearFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('classFilter').value = 'ALL';
+      const onlyRec = document.getElementById('onlyRecordedCheckbox');
+      if (onlyRec) onlyRec.checked = false;
+      renderAll();
     }
 
-    /**
-     * 刪除單筆學生記錄
-     */
-    function deleteStudent(id) {
-      const target = students.find(s => s.id === id);
-      if (!target) return;
-
-      openConfirmModal(
-        '刪除學生記錄',
-        `確定要刪除「${target.name}（${target.studentNo}・${target.grade}）」的記錄嗎？此動作無法復原。`,
-        () => {
-          students = students.filter(s => s.id !== id);
-          if (document.getElementById('editingId').value === id) {
-            resetForm();
+    function setGenderDisplayMode(mode) {
+      state.genderDisplayMode = mode;
+      const modes = ['BOTH', 'M', 'F'];
+      modes.forEach(m => {
+        const btn = document.getElementById('genderMode' + m);
+        if (btn) {
+          if (m === mode) {
+            btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white cursor-pointer';
+          } else {
+            btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
           }
-          saveToStorage();
-          renderAll();
-          showBanner(`已刪除「${target.name}」的成績記錄。`, 'info');
         }
-      );
+      });
+      renderLeaderboard();
     }
 
-    /**
-     * 清除全部資料
-     */
-    function requestClearAllData() {
-      openConfirmModal(
-        '清除全部成績資料',
-        '確定要清空目前所有學生與成績記錄嗎？建議先匯出 Excel 備份。',
-        () => {
-          students = [];
-          saveToStorage();
-          resetForm();
-          renderAll();
-          showBanner('已清除所有學生與成績資料。', 'info');
-        }
-      );
+    function toggleSortOrder() {
+      const evKey = state.activeTab;
+      if (!EVENTS_CONFIG[evKey]) return;
+      state.sortOrders[evKey] = !state.sortOrders[evKey];
+      saveState();
+      renderLeaderboard();
     }
 
-    /**
-     * 載入示範資料
-     */
-    function loadSampleData() {
-      openConfirmModal(
-        '載入一至三年級示範資料',
-        '這將會以內建的一至三年級示範成績取代目前清單，方便測試排行榜排序與匯出功能，是否繼續？',
-        () => {
-          students = JSON.parse(JSON.stringify(SAMPLE_STUDENTS));
-          saveToStorage();
-          resetForm();
-          renderAll();
-          showBanner('已載入一至三年級示範資料（共 18 位學生）。', 'success');
-        }
-      );
-    }
+    function getFilteredStudents() {
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const cls = document.getElementById('classFilter').value;
 
-    /**
-     * 渲染統計卡片、總覽表與排行榜
-     */
-    function renderAll() {
-      renderStats();
-      renderOverviewTable();
-      if (EVENT_CONFIG[currentTab]) {
-        renderRankingView();
-      }
-    }
-
-    /**
-     * 更新上方統計數據
-     */
-    function renderStats() {
-      const total = students.length;
-      const male = students.filter(s => s.gender === '男').length;
-      const female = students.filter(s => s.gender === '女').length;
-
-      document.getElementById('statTotalStudents').textContent = total;
-      document.getElementById('statMaleCount').textContent = male;
-      document.getElementById('statFemaleCount').textContent = female;
-    }
-
-    /**
-     * 格式化成績數值顯示
-     */
-    function formatScore(val, unit) {
-      if (val === null || val === undefined || !Number.isFinite(Number(val))) {
-        return '<span class="text-slate-400 text-xs">未記錄</span>';
-      }
-      return `<span class="font-bold tabular-nums text-slate-900">${Number(val).toFixed(2)}</span> <span class="text-xs text-slate-500">${unit}</span>`;
-    }
-
-    /**
-     * 渲染總覽表格
-     */
-    function renderOverviewTable() {
-      const tbody = document.getElementById('overviewTableBody');
-      const keyword = (document.getElementById('overviewSearch')?.value || '').trim().toLowerCase();
-      const gradeFilter = document.getElementById('overviewGradeFilter')?.value || 'ALL';
-      const genderFilter = document.getElementById('overviewGenderFilter')?.value || 'ALL';
-
-      const filtered = students.filter(s => {
-        if (gradeFilter !== 'ALL' && s.grade !== gradeFilter) return false;
-        if (genderFilter !== 'ALL' && s.gender !== genderFilter) return false;
-        if (keyword) {
-          const hay = `${s.studentNo} ${s.name} ${s.grade} ${s.className || ''}`.toLowerCase();
-          if (!hay.includes(keyword)) return false;
+      return state.students.filter(s => {
+        if (cls !== 'ALL' && s.class !== cls) return false;
+        if (q) {
+          const hay = `${s.seatNo} ${s.chiName} ${s.engName} ${s.gender === 'M' ? '男' : '女'}`.toLowerCase();
+          if (!hay.includes(q)) return false;
         }
         return true;
       });
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="8" class="px-4 py-10 text-center text-slate-500">
-              目前沒有符合條件的學生資料。您可以從上方表單新增，或點擊右上角「載入示範資料」／「匯入 Excel」。
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      tbody.innerHTML = filtered.map(s => {
-        const genderBadge = s.gender === '男'
-          ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-800">男</span>'
-          : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">女</span>';
-
-        const gradeClassLabel = s.className ? `${s.grade}・${escapeHtml(s.className)}` : s.grade;
-
-        return `
-          <tr class="hover:bg-slate-50/80 transition">
-            <td class="px-4 py-3 font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(s.studentNo)}</td>
-            <td class="px-4 py-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(s.name)}</td>
-            <td class="px-4 py-3 text-slate-700 whitespace-nowrap">${gradeClassLabel}</td>
-            <td class="px-4 py-3 text-center whitespace-nowrap">${genderBadge}</td>
-            <td class="px-4 py-3 text-right whitespace-nowrap">${formatScore(s.run28, '秒')}</td>
-            <td class="px-4 py-3 text-right whitespace-nowrap">${formatScore(s.longJump, '米')}</td>
-            <td class="px-4 py-3 text-right whitespace-nowrap">${formatScore(s.softball, '米')}</td>
-            <td class="px-4 py-3 text-center whitespace-nowrap">
-              <div class="inline-flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onclick="editStudent('${s.id}')"
-                  class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition cursor-pointer"
-                >
-                  編輯
-                </button>
-                <button
-                  type="button"
-                  onclick="deleteStudent('${s.id}')"
-                  class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer"
-                >
-                  刪除
-                </button>
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join('');
     }
 
-    /**
-     * 取得某運動項目、年級與性別的排序後排行榜陣列
-     * @returns {Array<Object>} 附帶 rank 與 qualified 屬性的學生清單
-     */
-    function getRankedList(eventKey, gradeFilter, gender, isAsc, quota) {
-      const cfg = EVENT_CONFIG[eventKey];
-      if (!cfg) return [];
-
-      const validList = students.filter(s => {
-        if (s.gender !== gender) return false;
-        if (gradeFilter !== 'ALL' && s.grade !== gradeFilter) return false;
-        const val = s[cfg.field];
-        return val !== null && val !== undefined && Number.isFinite(Number(val));
-      });
-
-      // 依成績排序；若成績相同，以學號或姓名作穩定排序
-      validList.sort((a, b) => {
-        const numA = Number(a[cfg.field]);
-        const numB = Number(b[cfg.field]);
-        if (numA !== numB) {
-          return isAsc ? (numA - numB) : (numB - numA);
-        }
-        return String(a.studentNo).localeCompare(String(b.studentNo), 'zh-Hant');
-      });
-
-      // 標準競技名次（同分同名次，後續名次跳號）
-      let currentRank = 0;
-      let prevScore = null;
-
-      return validList.map((stu, index) => {
-        const score = Number(stu[cfg.field]);
-        if (index === 0 || score !== prevScore) {
-          currentRank = index + 1;
-          prevScore = score;
-        }
-        const isQualified = quota > 0 && currentRank <= quota;
-        return {
-          ...stu,
-          score,
-          rank: currentRank,
-          qualified: isQualified
-        };
-      });
+    function parseScoreValue(val) {
+      if (val === null || val === undefined || val === '') return null;
+      const num = Number(val);
+      return Number.isFinite(num) && num >= 0 ? num : null;
     }
 
-    /**
-     * 渲染目前運動項目的男、女子組排行榜
-     */
-    function renderRankingView() {
-      const cfg = EVENT_CONFIG[currentTab];
-      if (!cfg) return;
+    function formatScore(val, unit) {
+      const num = parseScoreValue(val);
+      if (num === null) return '<span class="text-slate-400 italic">未填</span>';
+      return `<span class="font-mono font-bold text-slate-900">${num.toFixed(2)}</span> <span class="text-xs text-slate-500">${unit}</span>`;
+    }
 
-      const gradeFilter = document.getElementById('rankGradeSelect').value;
-      const genderMode = document.getElementById('rankGenderModeSelect').value;
-      const isAsc = sortAscState[currentTab];
-      const quota = Math.max(0, parseInt(document.getElementById('qualifyQuotaInput').value || '0', 10));
-
-      const maleBoardCard = document.getElementById('maleBoardCard');
-      const femaleBoardCard = document.getElementById('femaleBoardCard');
-      const boardsGrid = document.getElementById('rankingBoardsGrid');
-
-      if (genderMode === 'BOTH') {
-        boardsGrid.className = 'grid grid-cols-1 xl:grid-cols-2 gap-6';
-        maleBoardCard.classList.remove('hidden');
-        femaleBoardCard.classList.remove('hidden');
-      } else if (genderMode === 'MALE') {
-        boardsGrid.className = 'grid grid-cols-1 gap-6';
-        maleBoardCard.classList.remove('hidden');
-        femaleBoardCard.classList.add('hidden');
+    function applyScoreValue(studentId, field, rawVal, inputEl) {
+      const student = state.students.find(s => s.id === studentId);
+      if (!student) return;
+      const trimmed = String(rawVal).trim();
+      if (trimmed === '') {
+        student[field] = null;
+        if (inputEl) inputEl.value = '';
       } else {
-        boardsGrid.className = 'grid grid-cols-1 gap-6';
-        maleBoardCard.classList.add('hidden');
-        femaleBoardCard.classList.remove('hidden');
-      }
-
-      const gradeText = gradeFilter === 'ALL' ? '一至三年級' : gradeFilter;
-      const quotaText = quota > 0 ? `入圍前 ${quota} 名` : '未設入圍門檻';
-
-      document.getElementById('maleBoardMeta').textContent = `${gradeText} • ${quotaText}`;
-      document.getElementById('femaleBoardMeta').textContent = `${gradeText} • ${quotaText}`;
-
-      const maleRanked = getRankedList(currentTab, gradeFilter, '男', isAsc, quota);
-      const femaleRanked = getRankedList(currentTab, gradeFilter, '女', isAsc, quota);
-
-      document.getElementById('maleCountBadge').textContent = `${maleRanked.length} 人`;
-      document.getElementById('femaleCountBadge').textContent = `${femaleRanked.length} 人`;
-
-      renderRankingRows('maleRankingBody', maleRanked, cfg.unit, 'sky');
-      renderRankingRows('femaleRankingBody', femaleRanked, cfg.unit, 'rose');
-    }
-
-    /**
-     * 渲染單一性別組別的排行榜列
-     */
-    function renderRankingRows(tbodyId, list, unit, accentColor) {
-      const tbody = document.getElementById(tbodyId);
-
-      if (list.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="5" class="px-4 py-10 text-center text-slate-400">
-              此年級與組別暫無已記錄成績的學生。
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      tbody.innerHTML = list.map(item => {
-        let rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-100 text-slate-700 font-extrabold text-xs tabular-nums">${item.rank}</span>`;
-        if (item.rank === 1) {
-          rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-400 text-amber-950 font-black text-xs shadow-xs">🥇</span>`;
-        } else if (item.rank === 2) {
-          rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-300 text-slate-900 font-black text-xs shadow-xs">🥈</span>`;
-        } else if (item.rank === 3) {
-          rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-orange-300 text-orange-950 font-black text-xs shadow-xs">🥉</span>`;
-        }
-
-        const statusBadge = item.qualified
-          ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">🏅 入圍參賽</span>`
-          : `<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 text-xs font-semibold">後補／未入圍</span>`;
-
-        const rowHighlight = item.qualified ? 'bg-emerald-50/35 hover:bg-emerald-50/70' : 'hover:bg-slate-50/80';
-        const classDisplay = item.className ? `${item.grade}（${escapeHtml(item.className)}）` : item.grade;
-
-        return `
-          <tr class="${rowHighlight} transition">
-            <td class="px-3.5 py-3 text-center whitespace-nowrap">${rankBadge}</td>
-            <td class="px-3.5 py-3 whitespace-nowrap">
-              <div class="font-bold text-slate-900">${escapeHtml(item.name)}</div>
-              <div class="text-xs text-slate-500">${escapeHtml(item.studentNo)}</div>
-            </td>
-            <td class="px-3.5 py-3 text-slate-700 whitespace-nowrap text-xs sm:text-sm">${classDisplay}</td>
-            <td class="px-3.5 py-3 text-right whitespace-nowrap">
-              <span class="text-base font-black tabular-nums ${accentColor === 'sky' ? 'text-sky-700' : 'text-rose-700'}">${item.score.toFixed(2)}</span>
-              <span class="text-xs text-slate-500 ml-0.5">${unit}</span>
-            </td>
-            <td class="px-3.5 py-3 text-center whitespace-nowrap">${statusBadge}</td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    /**
-     * =========================================================================
-     * Excel 匯入、範本下載與匯出功能（使用 SheetJS xlsx）
-     * =========================================================================
-     */
-
-    /**
-     * 下載 Excel 匯入範本
-     */
-    function downloadTemplateExcel() {
-      try {
-        if (typeof XLSX === 'undefined') {
-          showBanner('Excel 元件尚未載入完成，請檢查網路連線或稍後再試。', 'error');
+        const num = Number(trimmed);
+        if (!Number.isFinite(num) || num < 0) {
+          showToast('請輸入有效的非負數成績', 'error');
+          if (inputEl) {
+            inputEl.value = student[field] !== null && student[field] !== undefined ? student[field] : '';
+          }
           return;
         }
+        const rounded = Math.round(num * 100) / 100;
+        student[field] = rounded;
+        if (inputEl) inputEl.value = rounded;
+      }
+      saveState();
+      updateKPIs();
+    }
 
-        const templateRows = [
-          {
-            '學號/座號': '1A01',
-            '姓名': '陳大文',
-            '年級': '一年級',
-            '班別': '1A',
-            '性別': '男',
-            '28米成績(秒)': 6.35,
-            '跳遠成績(米)': 1.62,
-            '擲壘球成績(米)': 10.20
-          },
-          {
-            '學號/座號': '2B05',
-            '姓名': '林小玲',
-            '年級': '二年級',
-            '班別': '2B',
-            '性別': '女',
-            '28米成績(秒)': 5.75,
-            '跳遠成績(米)': 1.84,
-            '擲壘球成績(米)': 11.50
-          },
-          {
-            '學號/座號': '3A08',
-            '姓名': '黃志強',
-            '年級': '三年級',
-            '班別': '3A',
-            '性別': '男',
-            '28米成績(秒)': 4.95,
-            '跳遠成績(米)': 2.28,
-            '擲壘球成績(米)': 18.60
-          }
-        ];
-
-        const ws = XLSX.utils.json_to_sheet(templateRows);
-        ws['!cols'] = [
-          { wch: 14 },
-          { wch: 14 },
-          { wch: 12 },
-          { wch: 10 },
-          { wch: 10 },
-          { wch: 16 },
-          { wch: 16 },
-          { wch: 18 }
-        ];
-
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, '成績匯入範本');
-        XLSX.writeFile(wb, '親親莊小運動會_成績匯入範本.xlsx');
-        showBanner('已下載「親親莊小運動會_成績匯入範本.xlsx」。', 'success');
-      } catch (err) {
-        console.error('下載範本失敗：', err);
-        showBanner('產生 Excel 範本時發生錯誤。', 'error');
+    function handleScoreKeyDown(event, inputEl) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        inputEl.blur();
+        const inputs = Array.from(document.querySelectorAll('#rosterTableBody input.score-input'));
+        const idx = inputs.indexOf(inputEl);
+        if (idx !== -1 && idx + 1 < inputs.length) {
+          inputs[idx + 1].focus();
+          inputs[idx + 1].select();
+        }
       }
     }
 
-    /**
-     * 處理 Excel / CSV 檔案匯入
-     */
-    function handleExcelImport(event) {
-      const file = event.target.files && event.target.files[0];
-      event.target.value = ''; // 重設 input 以便重複選擇同一檔案
-      if (!file) return;
+    function clearStudentScores(studentId) {
+      const s = state.students.find(item => item.id === studentId);
+      if (!s) return;
+      s.run28 = null;
+      s.longJump = null;
+      s.softball = null;
+      saveState();
+      renderAll();
+      showToast(`已清除 ${s.chiName} 的成績`, 'info');
+    }
 
-      if (typeof XLSX === 'undefined') {
-        showBanner('Excel 解析元件尚未載入，請稍後再試。', 'error');
+    function updateKPIs() {
+      const total = state.students.length;
+      const maleTotal = state.students.filter(s => s.gender === 'M').length;
+      const femaleTotal = state.students.filter(s => s.gender === 'F').length;
+
+      const recordedStudents = state.students.filter(s =>
+        parseScoreValue(s.run28) !== null ||
+        parseScoreValue(s.longJump) !== null ||
+        parseScoreValue(s.softball) !== null
+      );
+      const rate = total > 0 ? Math.round((recordedStudents.length / total) * 100) : 0;
+
+      let selectedTotal = 0;
+      ['run28', 'longJump', 'softball'].forEach(evKey => {
+        ['M', 'F'].forEach(g => {
+          const ranked = getRankedList(state.students, evKey, g, state.sortOrders[evKey], true);
+          selectedTotal += Math.min(ranked.length, state.quota);
+        });
+      });
+
+      document.getElementById('kpiTotalStudents').textContent = `${total} 人`;
+      document.getElementById('kpiGenderSplit').textContent = `男 ${maleTotal} 人 / 女 ${femaleTotal} 人`;
+      document.getElementById('kpiRecordedCount').textContent = `${recordedStudents.length} 人`;
+      document.getElementById('kpiRecordedRate').textContent = `已有至少一項成績（${rate}%）`;
+      document.getElementById('kpiQuotaDisplay').textContent = `前 ${state.quota} 名`;
+      document.getElementById('kpiTotalSelected').textContent = `${selectedTotal} 人次`;
+    }
+
+    function renderRosterTable() {
+      const list = getFilteredStudents();
+      document.getElementById('rosterResultCount').textContent = `顯示 ${list.length} 位學生（共 ${state.students.length} 位）`;
+
+      const tbody = document.getElementById('rosterTableBody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">找不到符合條件的學生資料</td></tr>`;
         return;
       }
 
+      tbody.innerHTML = list.map(s => {
+        const genderBadge = s.gender === 'M'
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">男</span>`
+          : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-pink-100 text-pink-800">女</span>`;
+
+        const r28 = parseScoreValue(s.run28) !== null ? parseScoreValue(s.run28) : '';
+        const lj = parseScoreValue(s.longJump) !== null ? parseScoreValue(s.longJump) : '';
+        const sb = parseScoreValue(s.softball) !== null ? parseScoreValue(s.softball) : '';
+        const hasAny = r28 !== '' || lj !== '' || sb !== '';
+
+        return `
+          <tr class="hover:bg-sky-50/40 transition">
+            <td class="px-3 py-2 font-bold text-slate-800 whitespace-nowrap">${s.class}</td>
+            <td class="px-3 py-2 text-slate-600 font-mono whitespace-nowrap">${s.seatNo}</td>
+            <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(s.chiName)}</td>
+            <td class="px-3 py-2 text-slate-500 text-xs whitespace-nowrap">${escapeHtml(s.engName)}</td>
+            <td class="px-3 py-2 text-center whitespace-nowrap">${genderBadge}</td>
+            <td class="px-3 py-2 text-center">
+              <input type="number" step="0.01" min="0" value="${r28}" placeholder="輸入秒數"
+                oninput="applyScoreValue('${s.id}', 'run28', this.value, null)"
+                onblur="applyScoreValue('${s.id}', 'run28', this.value, this)"
+                onkeydown="handleScoreKeyDown(event, this)"
+                class="score-input w-24 px-2 py-1.5 text-center font-mono text-sm font-semibold bg-slate-50 focus:bg-white border border-slate-300 rounded-md focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none" />
+            </td>
+            <td class="px-3 py-2 text-center">
+              <input type="number" step="0.01" min="0" value="${lj}" placeholder="輸入米數"
+                oninput="applyScoreValue('${s.id}', 'longJump', this.value, null)"
+                onblur="applyScoreValue('${s.id}', 'longJump', this.value, this)"
+                onkeydown="handleScoreKeyDown(event, this)"
+                class="score-input w-24 px-2 py-1.5 text-center font-mono text-sm font-semibold bg-slate-50 focus:bg-white border border-slate-300 rounded-md focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none" />
+            </td>
+            <td class="px-3 py-2 text-center">
+              <input type="number" step="0.01" min="0" value="${sb}" placeholder="輸入米數"
+                oninput="applyScoreValue('${s.id}', 'softball', this.value, null)"
+                onblur="applyScoreValue('${s.id}', 'softball', this.value, this)"
+                onkeydown="handleScoreKeyDown(event, this)"
+                class="score-input w-24 px-2 py-1.5 text-center font-mono text-sm font-semibold bg-slate-50 focus:bg-white border border-slate-300 rounded-md focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none" />
+            </td>
+            <td class="px-3 py-2 text-center whitespace-nowrap">
+              ${hasAny
+                ? `<button onclick="clearStudentScores('${s.id}')" class="text-xs font-bold text-rose-500 hover:text-rose-700 cursor-pointer">清空</button>`
+                : `<span class="text-xs text-slate-300">-</span>`}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function getRankedList(studentsSource, eventKey, gender, isAsc, onlyWithScore = false) {
+      const filtered = studentsSource.filter(s => {
+        if (s.gender !== gender) return false;
+        const val = parseScoreValue(s[eventKey]);
+        if (onlyWithScore && val === null) return false;
+        return true;
+      });
+
+      const withScores = filtered.map(s => ({
+        student: s,
+        score: parseScoreValue(s[eventKey])
+      }));
+
+      withScores.sort((a, b) => {
+        if (a.score === null && b.score === null) {
+          if (a.student.class !== b.student.class) return a.student.class.localeCompare(b.student.class);
+          return a.student.seatNo - b.student.seatNo;
+        }
+        if (a.score === null) return 1;
+        if (b.score === null) return -1;
+        if (a.score !== b.score) {
+          return isAsc ? (a.score - b.score) : (b.score - a.score);
+        }
+        if (a.student.class !== b.student.class) return a.student.class.localeCompare(b.student.class);
+        return a.student.seatNo - b.student.seatNo;
+      });
+
+      let currentRank = 0;
+      let prevScore = null;
+      return withScores.map((item, idx) => {
+        if (item.score === null) {
+          return { ...item, rank: null, isSelected: false };
+        }
+        if (prevScore === null || item.score !== prevScore) {
+          currentRank = idx + 1;
+          prevScore = item.score;
+        }
+        const isSelected = currentRank <= state.quota;
+        return { ...item, rank: currentRank, isSelected };
+      });
+    }
+
+    function renderLeaderboard() {
+      const evKey = state.activeTab;
+      const cfg = EVENTS_CONFIG[evKey];
+      if (!cfg) return;
+
+      const isAsc = state.sortOrders[evKey];
+      const onlyRecorded = document.getElementById('onlyRecordedCheckbox').checked;
+      const baseFiltered = getFilteredStudents();
+
+      document.getElementById('leaderboardTitle').textContent = `${cfg.label}排行榜`;
+      document.getElementById('leaderboardSubtitle').textContent = `${cfg.subtitleDefault} 目前排序：${isAsc ? cfg.ascText : cfg.descText}`;
+      document.getElementById('leaderboardQuotaText').textContent = state.quota;
+      document.getElementById('sortOrderLabel').textContent = isAsc ? cfg.ascText : cfg.descText;
+      document.getElementById('maleScoreHeader').textContent = `${cfg.label} (${cfg.unit})`;
+      document.getElementById('femaleScoreHeader').textContent = `${cfg.label} (${cfg.unit})`;
+
+      const maleCard = document.getElementById('maleCard');
+      const femaleCard = document.getElementById('femaleCard');
+      const grid = document.getElementById('leaderboardGrid');
+
+      if (state.genderDisplayMode === 'BOTH') {
+        maleCard.classList.remove('hidden');
+        femaleCard.classList.remove('hidden');
+        grid.className = 'grid grid-cols-1 lg:grid-cols-2 gap-6';
+      } else if (state.genderDisplayMode === 'M') {
+        maleCard.classList.remove('hidden');
+        femaleCard.classList.add('hidden');
+        grid.className = 'grid grid-cols-1 gap-6';
+      } else {
+        maleCard.classList.add('hidden');
+        femaleCard.classList.remove('hidden');
+        grid.className = 'grid grid-cols-1 gap-6';
+      }
+
+      const maleRanked = getRankedList(baseFiltered, evKey, 'M', isAsc, onlyRecorded);
+      const femaleRanked = getRankedList(baseFiltered, evKey, 'F', isAsc, onlyRecorded);
+
+      const maleQualifiedCount = maleRanked.filter(x => x.isSelected).length;
+      const femaleQualifiedCount = femaleRanked.filter(x => x.isSelected).length;
+
+      document.getElementById('maleCountBadge').textContent = `${maleRanked.length} 人（入圍 ${maleQualifiedCount}）`;
+      document.getElementById('femaleCountBadge').textContent = `${femaleRanked.length} 人（入圍 ${femaleQualifiedCount}）`;
+
+      document.getElementById('maleTableBody').innerHTML = renderRankingRows(maleRanked, cfg.unit);
+      document.getElementById('femaleTableBody').innerHTML = renderRankingRows(femaleRanked, cfg.unit);
+    }
+
+    function renderRankingRows(rankedList, unit) {
+      if (rankedList.length === 0) {
+        return `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">此組別暫無符合條件的學生</td></tr>`;
+      }
+
+      return rankedList.map(item => {
+        const s = item.student;
+        let rankDisplay = `<span class="text-slate-400">-</span>`;
+        if (item.rank !== null) {
+          if (item.rank === 1) {
+            rankDisplay = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-black rank-badge-1">1</span>`;
+          } else if (item.rank === 2) {
+            rankDisplay = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-black rank-badge-2">2</span>`;
+          } else if (item.rank === 3) {
+            rankDisplay = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-black rank-badge-3">3</span>`;
+          } else {
+            rankDisplay = `<span class="font-bold text-slate-700">${item.rank}</span>`;
+          }
+        }
+
+        let statusBadge = `<span class="text-xs text-slate-400">未入圍</span>`;
+        if (item.score === null) {
+          statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-400">未錄入</span>`;
+        } else if (item.isSelected) {
+          statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">🏅 入圍參賽</span>`;
+        }
+
+        const rowHighlight = item.isSelected ? 'bg-amber-50/50' : '';
+
+        return `
+          <tr class="${rowHighlight} hover:bg-slate-50 transition">
+            <td class="px-3 py-2 text-center whitespace-nowrap">${rankDisplay}</td>
+            <td class="px-3 py-2 whitespace-nowrap font-semibold text-slate-700">${s.class} <span class="text-slate-400 font-mono">#${s.seatNo}</span></td>
+            <td class="px-3 py-2 whitespace-nowrap">
+              <div class="font-bold text-slate-900">${escapeHtml(s.chiName)}</div>
+              <div class="text-[11px] text-slate-400">${escapeHtml(s.engName)}</div>
+            </td>
+            <td class="px-3 py-2 text-right whitespace-nowrap">${formatScore(item.score, unit)}</td>
+            <td class="px-3 py-2 text-center whitespace-nowrap">${statusBadge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function getAllSelectedRows() {
+      const baseFiltered = getFilteredStudents();
+      const rows = [];
+      ['run28', 'longJump', 'softball'].forEach(evKey => {
+        const cfg = EVENTS_CONFIG[evKey];
+        ['M', 'F'].forEach(g => {
+          const ranked = getRankedList(baseFiltered, evKey, g, state.sortOrders[evKey], true);
+          ranked.filter(x => x.isSelected).forEach(x => {
+            rows.push({
+              eventKey: evKey,
+              eventLabel: cfg.label,
+              unit: cfg.unit,
+              gender: g,
+              genderLabel: g === 'M' ? '男子組' : '女子組',
+              rank: x.rank,
+              student: x.student,
+              score: x.score
+            });
+          });
+        });
+      });
+      return rows;
+    }
+
+    function renderSelectedTab() {
+      const rows = getAllSelectedRows();
+      document.getElementById('selectedTotalBadge').textContent = `共 ${rows.length} 筆入圍紀錄`;
+      const tbody = document.getElementById('selectedTableBody');
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-10 text-center text-slate-400">目前尚無已錄入成績的入圍學生，請先於「學生與成績總覽表」或匯入 Excel 填入成績。</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const gBadge = r.gender === 'M'
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">男子組</span>`
+          : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-pink-100 text-pink-800">女子組</span>`;
+
+        return `
+          <tr class="hover:bg-amber-50/40 transition">
+            <td class="px-3 py-2 font-extrabold text-sky-900 whitespace-nowrap">${r.eventLabel}</td>
+            <td class="px-3 py-2 text-center whitespace-nowrap">${gBadge}</td>
+            <td class="px-3 py-2 text-center font-black text-amber-700 whitespace-nowrap">第 ${r.rank} 名</td>
+            <td class="px-3 py-2 font-bold text-slate-800 whitespace-nowrap">${r.student.class}</td>
+            <td class="px-3 py-2 font-mono text-slate-600 whitespace-nowrap">${r.student.seatNo}</td>
+            <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.student.chiName)}</td>
+            <td class="px-3 py-2 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(r.student.engName)}</td>
+            <td class="px-3 py-2 text-right font-mono font-bold text-slate-900 whitespace-nowrap">${r.score.toFixed(2)} ${r.unit}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      updateKPIs();
+      if (state.activeTab === 'roster') {
+        renderRosterTable();
+      } else if (['run28', 'longJump', 'softball'].includes(state.activeTab)) {
+        renderLeaderboard();
+      } else if (state.activeTab === 'selected') {
+        renderSelectedTab();
+      }
+    }
+
+    function resetToSchoolRoster() {
+      if (!confirm('確定要重置為 1A–3D 學校原始名單（294人）並清除所有已輸入成績嗎？')) return;
+      state.students = cloneInitialRoster();
+      saveState();
+      showToast('已還原為 1A–3D 學校原始名單', 'success');
+      renderAll();
+    }
+
+    // Excel Import & Export using SheetJS
+    function normalizeGender(val) {
+      if (!val) return 'M';
+      const v = String(val).trim().toUpperCase();
+      if (['F', '女', 'FEMALE', 'GIRL', 'W'].includes(v)) return 'F';
+      return 'M';
+    }
+
+    function handleExcelImport(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
       const reader = new FileReader();
-      reader.onload = function (e) {
+      reader.onload = function(e) {
         try {
           const data = new Uint8Array(e.target.result);
           const workbook = XLSX.read(data, { type: 'array' });
@@ -1430,250 +868,124 @@
           const worksheet = workbook.Sheets[firstSheetName];
           const rows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
 
-          if (!Array.isArray(rows) || rows.length === 0) {
-            showBanner('匯入的 Excel 檔案中沒有找到資料列。', 'warning');
+          if (!rows || rows.length === 0) {
+            showToast('Excel 檔案內沒有資料列', 'error');
             return;
           }
 
-          let importedCount = 0;
+          let updatedCount = 0;
 
-          const parsedStudents = rows.map(row => {
-            const studentNo = pickField(row, ['學號/座號', '學號／座號', '學號', '座號', 'studentNo', 'no']);
-            const name = pickField(row, ['姓名', '學生姓名', 'name']);
-            const gradeRaw = pickField(row, ['年級', 'grade']);
-            const className = pickField(row, ['班別', '班級', 'className', 'class']);
-            const genderRaw = pickField(row, ['性別', 'gender']);
+          rows.forEach((row) => {
+            const clsRaw = String(row['班別'] || row['Class'] || row['班級'] || '').trim().toUpperCase();
+            if (!clsRaw) return;
+            const seatNo = parseInt(row['學號'] || row['SeatNo'] || row['No'] || '', 10);
+            const chiName = String(row['中文姓名'] || row['姓名'] || row['ChiName'] || row['Name'] || '').trim();
 
-            const run28Raw = pickField(row, ['28米成績(秒)', '28米成績（秒）', '28米', '28米（秒）', 'run28']);
-            const longJumpRaw = pickField(row, ['跳遠成績(米)', '跳遠成績（米）', '跳遠', '跳遠（米）', 'longJump']);
-            const softballRaw = pickField(row, ['擲壘球成績(米)', '擲壘球成績（米）', '擲壘球', '擲壘球（米）', 'softball']);
+            const r28 = parseScoreValue(row['28米(秒)'] ?? row['28米'] ?? row['Run28'] ?? row['28m']);
+            const lj = parseScoreValue(row['跳遠(米)'] ?? row['跳遠'] ?? row['LongJump']);
+            const sb = parseScoreValue(row['擲壘球(米)'] ?? row['擲壘球'] ?? row['Softball']);
 
-            if (!String(name).trim() && !String(studentNo).trim()) {
-              return null;
+            let existing = null;
+            if (!isNaN(seatNo)) {
+              existing = state.students.find(s => s.class === clsRaw && Number(s.seatNo) === seatNo);
+            }
+            if (!existing && chiName) {
+              existing = state.students.find(s => s.class === clsRaw && s.chiName === chiName);
             }
 
-            importedCount++;
-            return {
-              id: generateId(),
-              studentNo: String(studentNo || '').trim() || `NO-${importedCount}`,
-              name: String(name || '').trim() || `未命名學生${importedCount}`,
-              grade: normalizeGrade(gradeRaw),
-              className: String(className || '').trim(),
-              gender: normalizeGender(genderRaw),
-              run28: parseNullableNumber(run28Raw),
-              longJump: parseNullableNumber(longJumpRaw),
-              softball: parseNullableNumber(softballRaw)
-            };
-          }).filter(Boolean);
+            if (existing) {
+              if (r28 !== null) existing.run28 = r28;
+              if (lj !== null) existing.longJump = lj;
+              if (sb !== null) existing.softball = sb;
+              updatedCount++;
+            }
+          });
 
-          if (parsedStudents.length === 0) {
-            showBanner('未能辨識有效學生資料，請確認欄位包含「姓名」與「年級」。', 'warning');
-            return;
-          }
-
-          // 詢問附加或覆蓋現有資料
-          openConfirmModal(
-            `匯入 ${parsedStudents.length} 筆學生資料`,
-            `已成功讀取 ${parsedStudents.length} 筆記錄。請問要「附加」到現有清單，還是「取代」目前所有資料？`,
-            () => {
-              // 取代現有資料
-              students = parsedStudents;
-              saveToStorage();
-              renderAll();
-              showBanner(`已以匯入的 ${parsedStudents.length} 筆資料取代原有清單。`, 'success');
-            },
-            '取代現有資料',
-            () => {
-              // 附加至現有資料
-              students = [...parsedStudents, ...students];
-              saveToStorage();
-              renderAll();
-              showBanner(`已成功附加 ${parsedStudents.length} 筆學生資料至清單。`, 'success');
-            },
-            '附加至現有清單'
-          );
+          saveState();
+          renderAll();
+          showToast(`匯入完成：已更新 ${updatedCount} 位學生資料`, 'success');
         } catch (err) {
-          console.error('匯入 Excel 失敗：', err);
-          showBanner('解析 Excel 檔案時發生錯誤，請確認檔案格式是否正確（.xlsx / .xls / .csv）。', 'error');
+          console.error(err);
+          showToast('讀取 Excel 失敗，請檢查檔案格式', 'error');
+        } finally {
+          event.target.value = '';
         }
       };
-
       reader.readAsArrayBuffer(file);
     }
 
-    /**
-     * 從 Excel 列物件中依多個可能欄名取值
-     */
-    function pickField(row, candidateKeys) {
-      for (const key of candidateKeys) {
-        if (Object.prototype.hasOwnProperty.call(row, key) && row[key] !== '') {
-          return row[key];
-        }
-      }
-      // 忽略空白與括號差異比對
-      const normalizedEntries = Object.entries(row);
-      for (const key of candidateKeys) {
-        const cleanTarget = key.replace(/\s+/g, '').toLowerCase();
-        for (const [colKey, val] of normalizedEntries) {
-          if (val !== '' && colKey.replace(/\s+/g, '').toLowerCase() === cleanTarget) {
-            return val;
-          }
-        }
-      }
-      return '';
-    }
+    function exportCurrentViewExcel() {
+      const wb = XLSX.utils.book_new();
 
-    /**
-     * 匯出完整學生與成績資料庫至 Excel
-     */
-    function exportAllDataExcel() {
-      try {
-        if (typeof XLSX === 'undefined') {
-          showBanner('Excel 元件尚未載入，請稍後再試。', 'error');
-          return;
-        }
-        if (students.length === 0) {
-          showBanner('目前沒有任何學生資料可匯出。', 'warning');
-          return;
-        }
+      const rosterRows = getFilteredStudents().map(s => ({
+        '班別': s.class,
+        '學號': s.seatNo,
+        '中文姓名': s.chiName,
+        '英文姓名': s.engName,
+        '性別': s.gender === 'M' ? '男' : '女',
+        '28米(秒)': parseScoreValue(s.run28) ?? '',
+        '跳遠(米)': parseScoreValue(s.longJump) ?? '',
+        '擲壘球(米)': parseScoreValue(s.softball) ?? ''
+      }));
+      const wsRoster = XLSX.utils.json_to_sheet(rosterRows);
+      XLSX.utils.book_append_sheet(wb, wsRoster, '學生與成績總覽表');
 
-        const exportRows = students.map(s => ({
-          '學號/座號': s.studentNo,
-          '姓名': s.name,
-          '年級': s.grade,
-          '班別': s.className || '',
-          '性別': s.gender,
-          '28米成績(秒)': s.run28 !== null ? s.run28 : '',
-          '跳遠成績(米)': s.longJump !== null ? s.longJump : '',
-          '擲壘球成績(米)': s.softball !== null ? s.softball : ''
-        }));
+      const selectedRows = getAllSelectedRows().map(r => ({
+        '運動項目': r.eventLabel,
+        '性別組別': r.genderLabel,
+        '組內名次': r.rank,
+        '班別': r.student.class,
+        '學號': r.student.seatNo,
+        '中文姓名': r.student.chiName,
+        '英文姓名': r.student.engName,
+        [`成績(${r.unit})`]: r.score
+      }));
+      const wsSelected = XLSX.utils.json_to_sheet(selectedRows.length > 0 ? selectedRows : [{ '提示': '目前尚無入圍紀錄' }]);
+      XLSX.utils.book_append_sheet(wb, wsSelected, '入圍參賽名單');
 
-        const ws = XLSX.utils.json_to_sheet(exportRows);
-        ws['!cols'] = [
-          { wch: 14 },
-          { wch: 14 },
-          { wch: 12 },
-          { wch: 10 },
-          { wch: 10 },
-          { wch: 16 },
-          { wch: 16 },
-          { wch: 18 }
-        ];
+      if (['run28', 'longJump', 'softball'].includes(state.activeTab)) {
+        const evKey = state.activeTab;
+        const cfg = EVENTS_CONFIG[evKey];
+        const isAsc = state.sortOrders[evKey];
+        const baseFiltered = getFilteredStudents();
+        const lbRows = [];
 
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, '一至三年級成績總表');
-        const dateStr = new Date().toISOString().slice(0, 10);
-        XLSX.writeFile(wb, `親親莊小運動會_成績總表_${dateStr}.xlsx`);
-        showBanner(`已匯出 ${students.length} 筆學生資料至 Excel。`, 'success');
-      } catch (err) {
-        console.error('匯出完整 Excel 失敗：', err);
-        showBanner('匯出 Excel 時發生錯誤。', 'error');
-      }
-    }
-
-    /**
-     * 匯出目前運動項目（男、女子組）排行榜至 Excel
-     */
-    function exportCurrentRankingExcel() {
-      try {
-        if (typeof XLSX === 'undefined') {
-          showBanner('Excel 元件尚未載入，請稍後再試。', 'error');
-          return;
-        }
-        const cfg = EVENT_CONFIG[currentTab];
-        if (!cfg) return;
-
-        const gradeFilter = document.getElementById('rankGradeSelect').value;
-        const isAsc = sortAscState[currentTab];
-        const quota = Math.max(0, parseInt(document.getElementById('qualifyQuotaInput').value || '0', 10));
-
-        const maleRanked = getRankedList(currentTab, gradeFilter, '男', isAsc, quota);
-        const femaleRanked = getRankedList(currentTab, gradeFilter, '女', isAsc, quota);
-
-        const formatForSheet = (arr) => arr.map(item => ({
-          '名次': item.rank,
-          '參賽狀態': item.qualified ? '入圍參賽' : '後補／未入圍',
-          '學號/座號': item.studentNo,
-          '姓名': item.name,
-          '年級': item.grade,
-          '班別': item.className || '',
-          '性別': item.gender,
-          [cfg.headerLabel]: item.score
-        }));
-
-        const wb = XLSX.utils.book_new();
-        const wsMale = XLSX.utils.json_to_sheet(formatForSheet(maleRanked));
-        const wsFemale = XLSX.utils.json_to_sheet(formatForSheet(femaleRanked));
-
-        XLSX.utils.book_append_sheet(wb, wsMale, `${cfg.badgeLabel}_男子組`);
-        XLSX.utils.book_append_sheet(wb, wsFemale, `${cfg.badgeLabel}_女子組`);
-
-        const gradeLabel = gradeFilter === 'ALL' ? '一至三年級' : gradeFilter;
-        const dateStr = new Date().toISOString().slice(0, 10);
-        XLSX.writeFile(wb, `親親莊小運動會_${cfg.badgeLabel}_${gradeLabel}_排行榜_${dateStr}.xlsx`);
-        showBanner(`已匯出「${cfg.badgeLabel}（${gradeLabel}）」男、女子組排行榜 Excel。`, 'success');
-      } catch (err) {
-        console.error('匯出排行榜 Excel 失敗：', err);
-        showBanner('匯出排行榜 Excel 時發生錯誤。', 'error');
-      }
-    }
-
-    /**
-     * =========================================================================
-     * 自訂確認對話框邏輯
-     * =========================================================================
-     */
-    function openConfirmModal(title, message, primaryCallback, primaryText = '確定執行', secondaryCallback = null, secondaryText = '') {
-      const modal = document.getElementById('confirmModal');
-      const titleEl = document.getElementById('confirmModalTitle');
-      const msgEl = document.getElementById('confirmModalMessage');
-      const actionBtn = document.getElementById('confirmModalActionBtn');
-
-      titleEl.textContent = title;
-      msgEl.textContent = message;
-      actionBtn.textContent = primaryText;
-
-      // 若有第二個自訂按鈕（如「附加至現有清單」），動態建立或更新
-      let extraBtn = document.getElementById('confirmModalExtraBtn');
-      if (secondaryCallback && secondaryText) {
-        if (!extraBtn) {
-          extraBtn = document.createElement('button');
-          extraBtn.id = 'confirmModalExtraBtn';
-          extraBtn.type = 'button';
-          extraBtn.className = 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold cursor-pointer';
-          actionBtn.parentNode.insertBefore(extraBtn, actionBtn);
-        }
-        extraBtn.textContent = secondaryText;
-        extraBtn.classList.remove('hidden');
-        extraBtn.onclick = () => {
-          closeConfirmModal();
-          secondaryCallback();
-        };
-      } else if (extraBtn) {
-        extraBtn.classList.add('hidden');
+        ['M', 'F'].forEach(g => {
+          const ranked = getRankedList(baseFiltered, evKey, g, isAsc, false);
+          ranked.forEach(item => {
+            lbRows.push({
+              '性別組別': g === 'M' ? '男子組' : '女子組',
+              '組內名次': item.rank ?? '-',
+              '班別': item.student.class,
+              '學號': item.student.seatNo,
+              '中文姓名': item.student.chiName,
+              '英文姓名': item.student.engName,
+              [`${cfg.label}(${cfg.unit})`]: item.score ?? '',
+              '是否入圍': item.isSelected ? '入圍參賽' : ''
+            });
+          });
+        });
+        const wsLb = XLSX.utils.json_to_sheet(lbRows);
+        XLSX.utils.book_append_sheet(wb, wsLb, `${cfg.label}分組榜`);
       }
 
-      pendingConfirmCallback = primaryCallback;
-      actionBtn.onclick = () => {
-        const cb = pendingConfirmCallback;
-        closeConfirmModal();
-        if (typeof cb === 'function') cb();
-      };
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `親親莊小運動會_${dateStr}.xlsx`);
+      showToast('已匯出 Excel 檔案', 'success');
     }
 
-    function closeConfirmModal() {
-      const modal = document.getElementById('confirmModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      pendingConfirmCallback = null;
+    function downloadTemplateExcel() {
+      const sample = [
+        { '班別': '1A', '學號': 1, '中文姓名': '陳朗凡', '英文姓名': 'CHAN LONG FAN', '性別': 'M', '28米(秒)': 4.92, '跳遠(米)': 2.15, '擲壘球(米)': 15.20 },
+        { '班別': '1A', '學號': 3, '中文姓名': '周思菡', '英文姓名': 'CHAU SZE HAM', '性別': 'F', '28米(秒)': 5.18, '跳遠(米)': 1.95, '擲壘球(米)': 11.80 }
+      ];
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(sample);
+      XLSX.utils.book_append_sheet(wb, ws, '成績匯入範本');
+      XLSX.writeFile(wb, '親親莊小運動會_成績匯入範本.xlsx');
+      showToast('已下載成績匯入範本', 'info');
     }
 
-    /**
-     * 防止 XSS 字元跳脫
-     */
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
@@ -1683,8 +995,9 @@
         .replace(/'/g, '&#39;');
     }
 
-    // 頁面載入完成後啟動應用
-    window.addEventListener('DOMContentLoaded', initApp);
+    // Initialize
+    loadState();
+    renderAll();
   </script>
 </body>
 </html>
