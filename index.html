@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>親親莊小運動會｜一至三年級成績記錄與參賽名單篩選系統</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 SheetJS (xlsx) 處理 Excel 匯入與匯出 -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- 載入 Inter 與 Noto Sans TC 字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+              800: '#1e3a8a',
+            },
+            sun: {
+              400: '#facc15',
+              500: '#eab308',
+            },
+            mint: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              600: '#059669',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 自訂捲軸與細部過渡效果 */
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 頂部導覽與品牌橫幅 -->
+  <header class="bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-amber-400 text-blue-950 flex items-center justify-center text-2xl font-black shadow-md shrink-0">
+            🏅
+          </div>
+          <div>
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white/15 text-amber-200 text-xs font-semibold tracking-wide mb-1">
+              <span>親親莊小運動會</span>
+              <span>•</span>
+              <span>一至三年級選拔專區</span>
+            </div>
+            <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight">
+              親親莊小運動會參賽名單篩選與成績記錄系統
+            </h1>
+            <p class="text-blue-100 text-xs sm:text-sm mt-0.5">
+              支援 28米、跳遠、擲壘球成績記錄｜分年級與男女子組排序｜Excel 批次匯入與匯出
+            </p>
+          </div>
+        </div>
+
+        <!-- 快捷操作區 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="loadSampleData()"
+            class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs sm:text-sm shadow transition cursor-pointer"
+          >
+            ✨ 載入示範資料
+          </button>
+          <button
+            type="button"
+            onclick="downloadTemplateExcel()"
+            class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs sm:text-sm border border-white/25 transition cursor-pointer"
+          >
+            📄 下載匯入範本
+          </button>
+          <label
+            class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs sm:text-sm shadow transition cursor-pointer inline-flex items-center gap-1.5"
+          >
+            <span>📥 匯入 Excel</span>
+            <input
+              type="file"
+              id="excelFileInput"
+              accept=".xlsx,.xls,.csv"
+              class="hidden"
+              onchange="handleExcelImport(event)"
+            />
+          </label>
+          <button
+            type="button"
+            onclick="exportAllDataExcel()"
+            class="px-3.5 py-2 rounded-xl bg-white text-blue-700 hover:bg-blue-50 font-bold text-xs sm:text-sm shadow transition cursor-pointer"
+          >
+            📤 匯出完整 Excel
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 分頁導覽列 -->
+    <nav class="bg-blue-900/50 border-t border-white/15" aria-label="主要功能分頁">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex overflow-x-auto gap-1.5 py-2.5 no-scrollbar" id="tabBar">
+          <button
+            type="button"
+            data-tab="overview"
+            onclick="switchTab('overview')"
+            class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 cursor-pointer"
+          >
+            <span>📋</span>
+            <span>成績錄入與總覽</span>
+          </button>
+          <button
+            type="button"
+            data-tab="run28"
+            onclick="switchTab('run28')"
+            class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 cursor-pointer"
+          >
+            <span>⚡</span>
+            <span>28米排行榜</span>
+          </button>
+          <button
+            type="button"
+            data-tab="longJump"
+            onclick="switchTab('longJump')"
+            class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 cursor-pointer"
+          >
+            <span>🦘</span>
+            <span>跳遠排行榜</span>
+          </button>
+          <button
+            type="button"
+            data-tab="softball"
+            onclick="switchTab('softball')"
+            class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 cursor-pointer"
+          >
+            <span>🥎</span>
+            <span>擲壘球排行榜</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- 系統通知訊息列（取代 alert） -->
+  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+    <div id="statusBanner" class="hidden rounded-2xl px-4 py-3 text-sm font-medium flex items-center justify-between gap-3 shadow-sm border">
+      <div class="flex items-center gap-2.5">
+        <span id="statusIcon" class="text-lg">ℹ️</span>
+        <span id="statusText"></span>
+      </div>
+      <button type="button" onclick="hideBanner()" class="text-xs opacity-70 hover:opacity-100 font-bold px-2 py-1 cursor-pointer">
+        關閉 ✕
+      </button>
+    </div>
+  </div>
+
+  <!-- 主內容區塊 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- 統計摘要卡片 -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+        <div class="text-xs font-semibold text-slate-500">已記錄學生總數</div>
+        <div class="mt-1.5 flex items-baseline justify-between">
+          <span id="statTotalStudents" class="text-2xl sm:text-3xl font-black text-slate-900 tabular-nums">0</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold">一至三年級</span>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+        <div class="text-xs font-semibold text-slate-500">男子組人數</div>
+        <div class="mt-1.5 flex items-baseline justify-between">
+          <span id="statMaleCount" class="text-2xl sm:text-3xl font-black text-sky-600 tabular-nums">0</span>
+          <span class="text-xs text-slate-400">男生記錄</span>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+        <div class="text-xs font-semibold text-slate-500">女子組人數</div>
+        <div class="mt-1.5 flex items-baseline justify-between">
+          <span id="statFemaleCount" class="text-2xl sm:text-3xl font-black text-rose-500 tabular-nums">0</span>
+          <span class="text-xs text-slate-400">女生記錄</span>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+        <div class="text-xs font-semibold text-slate-500">本機儲存狀態</div>
+        <div class="mt-1.5 flex items-center justify-between gap-2">
+          <span class="text-sm sm:text-base font-bold text-emerald-600">已自動暫存</span>
+          <button
+            type="button"
+            onclick="requestClearAllData()"
+            class="text-xs text-rose-600 hover:text-rose-700 hover:underline font-semibold cursor-pointer"
+          >
+            清除全部
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- 分頁 1：成績錄入與總覽                                       -->
+    <!-- ========================================================== -->
+    <section id="panel-overview" class="tab-panel space-y-6 animate-fade-in">
+      <!-- 新增 / 編輯學生表單 -->
+      <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+          <div>
+            <h2 id="formTitle" class="text-lg sm:text-xl font-extrabold text-slate-900">
+              ➕ 新增學生與運動成績
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              可填寫全部三項或部分項目成績（空白項目不會列入該項名次計算）
+            </p>
+          </div>
+          <button
+            type="button"
+            id="cancelEditBtn"
+            onclick="resetForm()"
+            class="hidden px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition cursor-pointer"
+          >
+            取消編輯
+          </button>
+        </div>
+
+        <form id="studentForm" onsubmit="handleFormSubmit(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <input type="hidden" id="editingId" value="" />
+
+          <div>
+            <label for="studentNo" class="block text-xs font-bold text-slate-700 mb-1.5">
+              學號／座號 <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="studentNo"
+              required
+              placeholder="例如：1A01 或 01"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
+            />
+          </div>
+
+          <div>
+            <label for="studentName" class="block text-xs font-bold text-slate-700 mb-1.5">
+              學生姓名 <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="studentName"
+              required
+              placeholder="例如：陳小明"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
+            />
+          </div>
+
+          <div>
+            <label for="studentGrade" class="block text-xs font-bold text-slate-700 mb-1.5">
+              年級 <span class="text-rose-500">*</span>
+            </label>
+            <select
+              id="studentGrade"
+              required
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
+            >
+              <option value="一年級">一年級</option>
+              <option value="二年級">二年級</option>
+              <option value="三年級">三年級</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="studentClass" class="block text-xs font-bold text-slate-700 mb-1.5">
+              班別
+            </label>
+            <input
+              type="text"
+              id="studentClass"
+              placeholder="例如：1A、2B、3C"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
+            />
+          </div>
+
+          <div>
+            <label for="studentGender" class="block text-xs font-bold text-slate-700 mb-1.5">
+              性別 <span class="text-rose-500">*</span>
+            </label>
+            <select
+              id="studentGender"
+              required
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
+            >
+              <option value="男">男（男子組）</option>
+              <option value="女">女（女子組）</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="scoreRun28" class="block text-xs font-bold text-slate-700 mb-1.5">
+              28米成績（秒）<span class="text-slate-400 font-normal">越小越快</span>
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min="0.1"
+              id="scoreRun28"
+              placeholder="例如：5.42"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tabular-nums focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
+            />
+          </div>
+
+          <div>
+            <label for="scoreLongJump" class="block text-xs font-bold text-slate-700 mb-1.5">
+              跳遠成績（米）<span class="text-slate-400 font-normal">越大越遠</span>
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              id="scoreLongJump"
+              placeholder="例如：2.15"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tabular-nums focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
+            />
+          </div>
+
+          <div>
+            <label for="scoreSoftball" class="block text-xs font-bold text-slate-700 mb-1.5">
+              擲壘球成績（米）<span class="text-slate-400 font-normal">越大越遠</span>
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              id="scoreSoftball"
+              placeholder="例如：14.80"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tabular-nums focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
+            />
+          </div>
+
+          <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onclick="resetForm()"
+              class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold transition cursor-pointer"
+            >
+              清空欄位
+            </button>
+            <button
+              type="submit"
+              id="submitFormBtn"
+              class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm transition cursor-pointer"
+            >
+              儲存學生資料
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 總覽搜尋與篩選列 -->
+      <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-5">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">
+              📑 學生與成績總覽表
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              可依年級、性別或關鍵字搜尋，並直接編輯或刪除單筆記錄
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <input
+              type="text"
+              id="overviewSearch"
+              oninput="renderOverviewTable()"
+              placeholder="搜尋姓名、學號或班別..."
+              class="rounded-xl border border-slate-300 px-3.5 py-2 text-sm w-full sm:w-52 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none"
+            />
+            <select
+              id="overviewGradeFilter"
+              onchange="renderOverviewTable()"
+              class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-blue-500 outline-none"
+            >
+              <option value="ALL">全部年級</option>
+              <option value="一年級">一年級</option>
+              <option value="二年級">二年級</option>
+              <option value="三年級">三年級</option>
+            </select>
+            <select
+              id="overviewGenderFilter"
+              onchange="renderOverviewTable()"
+              class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-blue-500 outline-none"
+            >
+              <option value="ALL">全部性別</option>
+              <option value="男">男子組（男）</option>
+              <option value="女">女子組（女）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-slate-200">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-slate-700 font-bold">
+              <tr>
+                <th class="px-4 py-3 text-left">學號／座號</th>
+                <th class="px-4 py-3 text-left">姓名</th>
+                <th class="px-4 py-3 text-left">年級／班別</th>
+                <th class="px-4 py-3 text-center">性別</th>
+                <th class="px-4 py-3 text-right">28米（秒）</th>
+                <th class="px-4 py-3 text-right">跳遠（米）</th>
+                <th class="px-4 py-3 text-right">擲壘球（米）</th>
+                <th class="px-4 py-3 text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="overviewTableBody" class="divide-y divide-slate-100 bg-white">
+              <!-- 由 JavaScript 動態渲染 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- 分頁 2、3、4：排行榜共用容器（由 JS 動態切換項目設定）       -->
+    <!-- ========================================================== -->
+    <section id="panel-ranking" class="tab-panel hidden space-y-6 animate-fade-in">
+      <!-- 排行榜控制面板 -->
+      <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold mb-1.5">
+              <span id="rankingBadgeIcon">⚡</span>
+              <span id="rankingBadgeLabel">28米項目選拔</span>
+            </div>
+            <h2 id="rankingHeading" class="text-xl sm:text-2xl font-extrabold text-slate-900">
+              28米參賽名單排行榜
+            </h2>
+            <p id="rankingSubtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              預設由最快到最慢排列，清楚分開男子組與女子組並標示入圍參賽名額
+            </p>
+          </div>
+
+          <!-- 匯出目前排行榜 -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onclick="exportCurrentRankingExcel()"
+              class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer"
+            >
+              📊 匯出此項目排行榜 Excel
+            </button>
+          </div>
+        </div>
+
+        <!-- 篩選、排序與入圍名額設定 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
+          <!-- 年級篩選 -->
+          <div>
+            <label for="rankGradeSelect" class="block text-xs font-bold text-slate-700 mb-1.5">
+              年級篩選
+            </label>
+            <select
+              id="rankGradeSelect"
+              onchange="renderRankingView()"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white font-semibold focus:border-blue-500 outline-none"
+            >
+              <option value="ALL">全部年級（一至三年級）</option>
+              <option value="一年級">一年級</option>
+              <option value="二年級">二年級</option>
+              <option value="三年級">三年級</option>
+            </select>
+          </div>
+
+          <!-- 性別檢視模式 -->
+          <div>
+            <label for="rankGenderModeSelect" class="block text-xs font-bold text-slate-700 mb-1.5">
+              性別組別檢視
+            </label>
+            <select
+              id="rankGenderModeSelect"
+              onchange="renderRankingView()"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white font-semibold focus:border-blue-500 outline-none"
+            >
+              <option value="BOTH">男、女子組並排檢視</option>
+              <option value="MALE">只看男子組（男）</option>
+              <option value="FEMALE">只看女子組（女）</option>
+            </select>
+          </div>
+
+          <!-- 排序方向 -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">
+              成績排列順序
+            </label>
+            <button
+              type="button"
+              id="sortDirectionBtn"
+              onclick="toggleSortDirection()"
+              class="w-full rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 px-3.5 py-2.5 text-sm font-bold flex items-center justify-between transition cursor-pointer"
+            >
+              <span id="sortDirectionLabel">最快 → 最慢（升冪）</span>
+              <span>⇅</span>
+            </button>
+          </div>
+
+          <!-- 入圍參賽名額（每組 Top N） -->
+          <div>
+            <label for="qualifyQuotaInput" class="block text-xs font-bold text-slate-700 mb-1.5">
+              每組入圍參賽名額（Top N）
+            </label>
+            <div class="flex items-center gap-2">
+              <input
+                type="number"
+                id="qualifyQuotaInput"
+                min="0"
+                max="100"
+                value="8"
+                oninput="renderRankingView()"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold tabular-nums focus:border-blue-500 outline-none"
+              />
+              <span class="text-xs text-slate-500 whitespace-nowrap">人／組</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 男子組與女子組排行榜卡片容器 -->
+      <div id="rankingBoardsGrid" class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <!-- 男子組卡片 -->
+        <div id="maleBoardCard" class="bg-white rounded-3xl border border-sky-200/90 shadow-sm overflow-hidden flex flex-col">
+          <div class="bg-gradient-to-r from-sky-600 to-blue-600 text-white px-5 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-lg font-bold">👦</span>
+              <div>
+                <h3 class="text-lg font-extrabold">男子組排行榜</h3>
+                <p id="maleBoardMeta" class="text-xs text-sky-100">全部年級 • 入圍前 8 名</p>
+              </div>
+            </div>
+            <span id="maleCountBadge" class="px-3 py-1 rounded-full bg-white/20 text-xs font-bold tabular-nums">0 人</span>
+          </div>
+          <div class="overflow-x-auto flex-1">
+            <table class="min-w-full divide-y divide-slate-200 text-sm">
+              <thead class="bg-sky-50/70 text-slate-700 font-bold">
+                <tr>
+                  <th class="px-3.5 py-3 text-center w-16">名次</th>
+                  <th class="px-3.5 py-3 text-left">姓名／學號</th>
+                  <th class="px-3.5 py-3 text-left">年級／班別</th>
+                  <th id="maleScoreHeader" class="px-3.5 py-3 text-right">成績</th>
+                  <th class="px-3.5 py-3 text-center">參賽狀態</th>
+                </tr>
+              </thead>
+              <tbody id="maleRankingBody" class="divide-y divide-slate-100 bg-white">
+                <!-- 由 JS 動態渲染 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 女子組卡片 -->
+        <div id="femaleBoardCard" class="bg-white rounded-3xl border border-rose-200/90 shadow-sm overflow-hidden flex flex-col">
+          <div class="bg-gradient-to-r from-rose-500 to-pink-600 text-white px-5 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-lg font-bold">👧</span>
+              <div>
+                <h3 class="text-lg font-extrabold">女子組排行榜</h3>
+                <p id="femaleBoardMeta" class="text-xs text-rose-100">全部年級 • 入圍前 8 名</p>
+              </div>
+            </div>
+            <span id="femaleCountBadge" class="px-3 py-1 rounded-full bg-white/20 text-xs font-bold tabular-nums">0 人</span>
+          </div>
+          <div class="overflow-x-auto flex-1">
+            <table class="min-w-full divide-y divide-slate-200 text-sm">
+              <thead class="bg-rose-50/70 text-slate-700 font-bold">
+                <tr>
+                  <th class="px-3.5 py-3 text-center w-16">名次</th>
+                  <th class="px-3.5 py-3 text-left">姓名／學號</th>
+                  <th class="px-3.5 py-3 text-left">年級／班別</th>
+                  <th id="femaleScoreHeader" class="px-3.5 py-3 text-right">成績</th>
+                  <th class="px-3.5 py-3 text-center">參賽狀態</th>
+                </tr>
+              </thead>
+              <tbody id="femaleRankingBody" class="divide-y divide-slate-100 bg-white">
+                <!-- 由 JS 動態渲染 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 頁尾說明 -->
+  <footer class="bg-white border-t border-slate-200 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <div>
+        <strong>親親莊小運動會</strong> 參賽名單篩選與成績記錄系統（適用一至三年級・純前端靜態網頁可部署於 GitHub Pages）
+      </div>
+      <div>
+        資料儲存於瀏覽器 <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">localStorage</code>，建議定期匯出 Excel 備份。
+      </div>
+    </div>
+  </footer>
+
+  <!-- 自訂確認對話框（取代 confirm） -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-fade-in">
+      <h3 id="confirmModalTitle" class="text-lg font-extrabold text-slate-900">確認操作</h3>
+      <p id="confirmModalMessage" class="text-sm text-slate-600 mt-2 leading-relaxed"></p>
+      <div class="mt-6 flex items-center justify-end gap-3">
+        <button
+          type="button"
+          onclick="closeConfirmModal()"
+          class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold cursor-pointer"
+        >
+          取消
+        </button>
+        <button
+          type="button"
+          id="confirmModalActionBtn"
+          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer"
+        >
+          確定執行
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 親親莊小運動會參賽名單篩選與成績記錄系統 - 核心邏輯
+     * =========================================================================
+     */
+
+    const STORAGE_KEY = 'chinching_sports_day_records_v1';
+
+    // 各運動項目設定：
+    // - run28: 28米（秒），預設由小到大（最快到最慢）
+    // - longJump: 跳遠（米），預設由大到小（最遠到最近）
+    // - softball: 擲壘球（米），預設由大到小（最遠到最近）
+    const EVENT_CONFIG = {
+      run28: {
+        key: 'run28',
+        field: 'run28',
+        title: '28米參賽名單排行榜',
+        badgeIcon: '⚡',
+        badgeLabel: '28米短跑項目',
+        subtitle: '預設由最快到最慢排列（秒數越小越快），支援一鍵切換排序與自訂入圍名額',
+        unit: '秒',
+        headerLabel: '28米成績（秒）',
+        defaultAsc: true,
+        ascLabel: '最快 → 最慢（由小到大）',
+        descLabel: '最慢 → 最快（由大到小）'
+      },
+      longJump: {
+        key: 'longJump',
+        field: 'longJump',
+        title: '跳遠參賽名單排行榜',
+        badgeIcon: '🦘',
+        badgeLabel: '跳遠項目',
+        subtitle: '預設由最遠到最近排列（米數越大越遠），支援一鍵切換排序與自訂入圍名額',
+        unit: '米',
+        headerLabel: '跳遠成績（米）',
+        defaultAsc: false,
+        ascLabel: '最近 → 最遠（由小到大）',
+        descLabel: '最遠 → 最近（由大到小）'
+      },
+      softball: {
+        key: 'softball',
+        field: 'softball',
+        title: '擲壘球參賽名單排行榜',
+        badgeIcon: '🥎',
+        badgeLabel: '擲壘球項目',
+        subtitle: '預設由最遠到最近排列（米數越大越遠），支援一鍵切換排序與自訂入圍名額',
+        unit: '米',
+        headerLabel: '擲壘球成績（米）',
+        defaultAsc: false,
+        ascLabel: '最近 → 最遠（由小到大）',
+        descLabel: '最遠 → 最近（由大到小）'
+      }
+    };
+
+    // 應用程式狀態
+    let students = [];
+    let currentTab = 'overview'; // 'overview' | 'run28' | 'longJump' | 'softball'
+    let sortAscState = {
+      run28: true,
+      longJump: false,
+      softball: false
+    };
+    let pendingConfirmCallback = null;
+
+    // 示範資料（涵蓋一至三年級、男女組及三項成績）
+    const SAMPLE_STUDENTS = [
+      { id: 's1', studentNo: '1A01', name: '陳子轩', grade: '一年級', className: '1A', gender: '男', run28: 6.45, longJump: 1.52, softball: 9.20 },
+      { id: 's2', studentNo: '1A02', name: '林柏宇', grade: '一年級', className: '1A', gender: '男', run28: 6.12, longJump: 1.68, softball: 10.50 },
+      { id: 's3', studentNo: '1B03', name: '黃嘉豪', grade: '一年級', className: '1B', gender: '男', run28: 6.78, longJump: 1.40, softball: 8.40 },
+      { id: 's4', studentNo: '1A04', name: '張詠琪', grade: '一年級', className: '1A', gender: '女', run28: 6.55, longJump: 1.48, softball: 7.80 },
+      { id: 's5', studentNo: '1B05', name: '李心怡', grade: '一年級', className: '1B', gender: '女', run28: 6.29, longJump: 1.60, softball: 8.65 },
+      { id: 's6', studentNo: '1B06', name: '吳芷晴', grade: '一年級', className: '1B', gender: '女', run28: 6.91, longJump: 1.32, softball: 6.90 },
+
+      { id: 's7', studentNo: '2A01', name: '周俊傑', grade: '二年級', className: '2A', gender: '男', run28: 5.58, longJump: 1.95, softball: 14.20 },
+      { id: 's8', studentNo: '2A02', name: '鄭家樂', grade: '二年級', className: '2A', gender: '男', run28: 5.84, longJump: 1.82, softball: 12.75 },
+      { id: 's9', studentNo: '2B03', name: '許梓峰', grade: '二年級', className: '2B', gender: '男', run28: 5.41, longJump: 2.04, softball: '15.10' },
+      { id: 's10', studentNo: '2A04', name: '曾樂瑤', grade: '二年級', className: '2A', gender: '女', run28: 5.72, longJump: 1.78, softball: 10.80 },
+      { id: 's11', studentNo: '2B05', name: '蔡詩雅', grade: '二年級', className: '2B', gender: '女', run28: 5.63, longJump: 1.86, softball: 11.45 },
+      { id: 's12', studentNo: '2B06', name: '梁慧琳', grade: '二年級', className: '2B', gender: '女', run28: 6.05, longJump: 1.65, softball: 9.60 },
+
+      { id: 's13', studentNo: '3A01', name: '何卓朗', grade: '三年級', className: '3A', gender: '男', run28: 4.98, longJump: 2.32, softball: 19.40 },
+      { id: 's14', studentNo: '3A02', name: '馬希文', grade: '三年級', className: '3A', gender: '男', run28: 5.15, longJump: 2.18, softball: 17.85 },
+      { id: 's15', studentNo: '3B03', name: '羅浩然', grade: '三年級', className: '3B', gender: '男', run28: 4.89, longJump: 2.40, softball: 20.60 },
+      { id: 's16', studentNo: '3A04', name: '邱穎彤', grade: '三年級', className: '3A', gender: '女', run28: 5.12, longJump: 2.10, softball: 14.50 },
+      { id: 's17', studentNo: '3B05', name: '謝嘉敏', grade: '三年級', className: '3B', gender: '女', run28: 5.26, longJump: 1.98, softball: 13.20 },
+      { id: 's18', studentNo: '3B06', name: '蘇諾晴', grade: '三年級', className: '3B', gender: '女', run28: 5.04, longJump: 2.15, softball: 15.30 }
+    ].map(item => ({
+      ...item,
+      run28: parseNullableNumber(item.run28),
+      longJump: parseNullableNumber(item.longJump),
+      softball: parseNullableNumber(item.softball)
+    }));
+
+    /**
+     * 初始化應用程式
+     */
+    function initApp() {
+      loadFromStorage();
+      switchTab('overview');
+      renderAll();
+    }
+
+    /**
+     * 轉換為可運算的數字或 null
+     */
+    function parseNullableNumber(val) {
+      if (val === null || val === undefined || val === '') return null;
+      const num = Number(val);
+      return Number.isFinite(num) && num >= 0 ? Number(num.toFixed(2)) : null;
+    }
+
+    /**
+     * 從 localStorage 載入資料
+     */
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            students = parsed.map(s => ({
+              id: s.id || generateId(),
+              studentNo: String(s.studentNo || '').trim(),
+              name: String(s.name || '').trim(),
+              grade: normalizeGrade(s.grade),
+              className: String(s.className || '').trim(),
+              gender: normalizeGender(s.gender),
+              run28: parseNullableNumber(s.run28),
+              longJump: parseNullableNumber(s.longJump),
+              softball: parseNullableNumber(s.softball)
+            }));
+            return;
+          }
+        }
+        // 若首次開啟且無資料，自動載入示範資料讓老師能立即體驗
+        students = JSON.parse(JSON.stringify(SAMPLE_STUDENTS));
+        saveToStorage();
+      } catch (err) {
+        console.error('讀取本機資料失敗：', err);
+        students = [];
+        showBanner('讀取本機暫存資料時發生錯誤，已改為空白清單。', 'error');
+      }
+    }
+
+    /**
+     * 儲存至 localStorage
+     */
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
+      } catch (err) {
+        console.error('儲存至 localStorage 失敗：', err);
+        showBanner('無法儲存至瀏覽器本機空間，請留意匯出 Excel 備份。', 'warning');
+      }
+    }
+
+    /**
+     * 產生唯一 ID
+     */
+    function generateId() {
+      return 'stu_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
+    }
+
+    /**
+     * 標準化年級名稱
+     */
+    function normalizeGrade(val) {
+      const str = String(val || '').trim();
+      if (str.includes('一') || str === '1' || str === 'P1' || str === '1年級') return '一年級';
+      if (str.includes('二') || str === '2' || str === 'P2' || str === '2年級') return '二年級';
+      if (str.includes('三') || str === '3' || str === 'P3' || str === '3年級') return '三年級';
+      return '一年級';
+    }
+
+    /**
+     * 標準化性別
+     */
+    function normalizeGender(val) {
+      const str = String(val || '').trim();
+      if (str === '女' || str === '女子' || str === '女子組' || str.toUpperCase() === 'F' || str.toUpperCase() === 'FEMALE') {
+        return '女';
+      }
+      return '男';
+    }
+
+    /**
+     * 顯示狀態提示列
+     */
+    function showBanner(message, type = 'info') {
+      const banner = document.getElementById('statusBanner');
+      const icon = document.getElementById('statusIcon');
+      const text = document.getElementById('statusText');
+
+      banner.classList.remove(
+        'hidden',
+        'bg-blue-50', 'border-blue-200', 'text-blue-800',
+        'bg-emerald-50', 'border-emerald-200', 'text-emerald-800',
+        'bg-amber-50', 'border-amber-200', 'text-amber-800',
+        'bg-rose-50', 'border-rose-200', 'text-rose-800'
+      );
+
+      if (type === 'success') {
+        banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+        icon.textContent = '✅';
+      } else if (type === 'warning') {
+        banner.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+        icon.textContent = '⚠️';
+      } else if (type === 'error') {
+        banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+        icon.textContent = '❌';
+      } else {
+        banner.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-800');
+        icon.textContent = 'ℹ️';
+      }
+
+      text.textContent = message;
+    }
+
+    function hideBanner() {
+      document.getElementById('statusBanner').classList.add('hidden');
+    }
+
+    /**
+     * 切換主分頁
+     */
+    function switchTab(tabName) {
+      currentTab = tabName;
+
+      // 更新分頁按鈕樣式
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.className = isActive
+          ? 'tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-extrabold transition flex items-center gap-2 cursor-pointer bg-white text-blue-700 shadow'
+          : 'tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 cursor-pointer text-blue-100 hover:bg-white/15 hover:text-white';
+      });
+
+      const overviewPanel = document.getElementById('panel-overview');
+      const rankingPanel = document.getElementById('panel-ranking');
+
+      if (tabName === 'overview') {
+        overviewPanel.classList.remove('hidden');
+        rankingPanel.classList.add('hidden');
+        renderOverviewTable();
+      } else {
+        overviewPanel.classList.add('hidden');
+        rankingPanel.classList.remove('hidden');
+        setupRankingHeader(tabName);
+        renderRankingView();
+      }
+    }
+
+    /**
+     * 設定目前運動項目的標題與排序按鈕文字
+     */
+    function setupRankingHeader(eventKey) {
+      const cfg = EVENT_CONFIG[eventKey];
+      if (!cfg) return;
+
+      document.getElementById('rankingBadgeIcon').textContent = cfg.badgeIcon;
+      document.getElementById('rankingBadgeLabel').textContent = cfg.badgeLabel;
+      document.getElementById('rankingHeading').textContent = cfg.title;
+      document.getElementById('rankingSubtitle').textContent = cfg.subtitle;
+      document.getElementById('maleScoreHeader').textContent = cfg.headerLabel;
+      document.getElementById('femaleScoreHeader').textContent = cfg.headerLabel;
+
+      updateSortDirectionButton(eventKey);
+    }
+
+    /**
+     * 更新排序方向按鈕顯示
+     */
+    function updateSortDirectionButton(eventKey) {
+      const cfg = EVENT_CONFIG[eventKey];
+      const isAsc = sortAscState[eventKey];
+      document.getElementById('sortDirectionLabel').textContent = isAsc ? cfg.ascLabel : cfg.descLabel;
+    }
+
+    /**
+     * 切換目前項目的排序方向
+     */
+    function toggleSortDirection() {
+      if (!EVENT_CONFIG[currentTab]) return;
+      sortAscState[currentTab] = !sortAscState[currentTab];
+      updateSortDirectionButton(currentTab);
+      renderRankingView();
+    }
+
+    /**
+     * 處理新增或編輯學生表單送出
+     */
+    function handleFormSubmit(event) {
+      event.preventDefault();
+
+      const editingId = document.getElementById('editingId').value.trim();
+      const studentNo = document.getElementById('studentNo').value.trim();
+      const name = document.getElementById('studentName').value.trim();
+      const grade = document.getElementById('studentGrade').value;
+      const className = document.getElementById('studentClass').value.trim();
+      const gender = document.getElementById('studentGender').value;
+      const run28 = parseNullableNumber(document.getElementById('scoreRun28').value);
+      const longJump = parseNullableNumber(document.getElementById('scoreLongJump').value);
+      const softball = parseNullableNumber(document.getElementById('scoreSoftball').value);
+
+      if (!studentNo || !name) {
+        showBanner('請填寫完整的學號／座號與學生姓名。', 'warning');
+        return;
+      }
+
+      if (editingId) {
+        const idx = students.findIndex(s => s.id === editingId);
+        if (idx !== -1) {
+          students[idx] = {
+            ...students[idx],
+            studentNo,
+            name,
+            grade,
+            className,
+            gender,
+            run28,
+            longJump,
+            softball
+          };
+          saveToStorage();
+          renderAll();
+          resetForm();
+          showBanner(`已更新「${name}（${grade}・${gender}組）」的資料與成績。`, 'success');
+          return;
+        }
+      }
+
+      const newStudent = {
+        id: generateId(),
+        studentNo,
+        name,
+        grade,
+        className,
+        gender,
+        run28,
+        longJump,
+        softball
+      };
+
+      students.unshift(newStudent);
+      saveToStorage();
+      renderAll();
+      resetForm();
+      showBanner(`已新增「${name}（${grade}・${gender}組）」的成績記錄。`, 'success');
+    }
+
+    /**
+     * 載入學生資料至表單進行編輯
+     */
+    function editStudent(id) {
+      const target = students.find(s => s.id === id);
+      if (!target) return;
+
+      document.getElementById('editingId').value = target.id;
+      document.getElementById('studentNo').value = target.studentNo;
+      document.getElementById('studentName').value = target.name;
+      document.getElementById('studentGrade').value = target.grade;
+      document.getElementById('studentClass').value = target.className || '';
+      document.getElementById('studentGender').value = target.gender;
+      document.getElementById('scoreRun28').value = target.run28 !== null ? target.run28 : '';
+      document.getElementById('scoreLongJump').value = target.longJump !== null ? target.longJump : '';
+      document.getElementById('scoreSoftball').value = target.softball !== null ? target.softball : '';
+
+      document.getElementById('formTitle').textContent = `✏️ 編輯學生資料：${target.name}`;
+      document.getElementById('submitFormBtn').textContent = '更新資料';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+
+      switchTab('overview');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /**
+     * 重設表單
+     */
+    function resetForm() {
+      document.getElementById('studentForm').reset();
+      document.getElementById('editingId').value = '';
+      document.getElementById('formTitle').textContent = '➕ 新增學生與運動成績';
+      document.getElementById('submitFormBtn').textContent = '儲存學生資料';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+    }
+
+    /**
+     * 刪除單筆學生記錄
+     */
+    function deleteStudent(id) {
+      const target = students.find(s => s.id === id);
+      if (!target) return;
+
+      openConfirmModal(
+        '刪除學生記錄',
+        `確定要刪除「${target.name}（${target.studentNo}・${target.grade}）」的記錄嗎？此動作無法復原。`,
+        () => {
+          students = students.filter(s => s.id !== id);
+          if (document.getElementById('editingId').value === id) {
+            resetForm();
+          }
+          saveToStorage();
+          renderAll();
+          showBanner(`已刪除「${target.name}」的成績記錄。`, 'info');
+        }
+      );
+    }
+
+    /**
+     * 清除全部資料
+     */
+    function requestClearAllData() {
+      openConfirmModal(
+        '清除全部成績資料',
+        '確定要清空目前所有學生與成績記錄嗎？建議先匯出 Excel 備份。',
+        () => {
+          students = [];
+          saveToStorage();
+          resetForm();
+          renderAll();
+          showBanner('已清除所有學生與成績資料。', 'info');
+        }
+      );
+    }
+
+    /**
+     * 載入示範資料
+     */
+    function loadSampleData() {
+      openConfirmModal(
+        '載入一至三年級示範資料',
+        '這將會以內建的一至三年級示範成績取代目前清單，方便測試排行榜排序與匯出功能，是否繼續？',
+        () => {
+          students = JSON.parse(JSON.stringify(SAMPLE_STUDENTS));
+          saveToStorage();
+          resetForm();
+          renderAll();
+          showBanner('已載入一至三年級示範資料（共 18 位學生）。', 'success');
+        }
+      );
+    }
+
+    /**
+     * 渲染統計卡片、總覽表與排行榜
+     */
+    function renderAll() {
+      renderStats();
+      renderOverviewTable();
+      if (EVENT_CONFIG[currentTab]) {
+        renderRankingView();
+      }
+    }
+
+    /**
+     * 更新上方統計數據
+     */
+    function renderStats() {
+      const total = students.length;
+      const male = students.filter(s => s.gender === '男').length;
+      const female = students.filter(s => s.gender === '女').length;
+
+      document.getElementById('statTotalStudents').textContent = total;
+      document.getElementById('statMaleCount').textContent = male;
+      document.getElementById('statFemaleCount').textContent = female;
+    }
+
+    /**
+     * 格式化成績數值顯示
+     */
+    function formatScore(val, unit) {
+      if (val === null || val === undefined || !Number.isFinite(Number(val))) {
+        return '<span class="text-slate-400 text-xs">未記錄</span>';
+      }
+      return `<span class="font-bold tabular-nums text-slate-900">${Number(val).toFixed(2)}</span> <span class="text-xs text-slate-500">${unit}</span>`;
+    }
+
+    /**
+     * 渲染總覽表格
+     */
+    function renderOverviewTable() {
+      const tbody = document.getElementById('overviewTableBody');
+      const keyword = (document.getElementById('overviewSearch')?.value || '').trim().toLowerCase();
+      const gradeFilter = document.getElementById('overviewGradeFilter')?.value || 'ALL';
+      const genderFilter = document.getElementById('overviewGenderFilter')?.value || 'ALL';
+
+      const filtered = students.filter(s => {
+        if (gradeFilter !== 'ALL' && s.grade !== gradeFilter) return false;
+        if (genderFilter !== 'ALL' && s.gender !== genderFilter) return false;
+        if (keyword) {
+          const hay = `${s.studentNo} ${s.name} ${s.grade} ${s.className || ''}`.toLowerCase();
+          if (!hay.includes(keyword)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="px-4 py-10 text-center text-slate-500">
+              目前沒有符合條件的學生資料。您可以從上方表單新增，或點擊右上角「載入示範資料」／「匯入 Excel」。
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(s => {
+        const genderBadge = s.gender === '男'
+          ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-800">男</span>'
+          : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">女</span>';
+
+        const gradeClassLabel = s.className ? `${s.grade}・${escapeHtml(s.className)}` : s.grade;
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-4 py-3 font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(s.studentNo)}</td>
+            <td class="px-4 py-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(s.name)}</td>
+            <td class="px-4 py-3 text-slate-700 whitespace-nowrap">${gradeClassLabel}</td>
+            <td class="px-4 py-3 text-center whitespace-nowrap">${genderBadge}</td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">${formatScore(s.run28, '秒')}</td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">${formatScore(s.longJump, '米')}</td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">${formatScore(s.softball, '米')}</td>
+            <td class="px-4 py-3 text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onclick="editStudent('${s.id}')"
+                  class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition cursor-pointer"
+                >
+                  編輯
+                </button>
+                <button
+                  type="button"
+                  onclick="deleteStudent('${s.id}')"
+                  class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer"
+                >
+                  刪除
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /**
+     * 取得某運動項目、年級與性別的排序後排行榜陣列
+     * @returns {Array<Object>} 附帶 rank 與 qualified 屬性的學生清單
+     */
+    function getRankedList(eventKey, gradeFilter, gender, isAsc, quota) {
+      const cfg = EVENT_CONFIG[eventKey];
+      if (!cfg) return [];
+
+      const validList = students.filter(s => {
+        if (s.gender !== gender) return false;
+        if (gradeFilter !== 'ALL' && s.grade !== gradeFilter) return false;
+        const val = s[cfg.field];
+        return val !== null && val !== undefined && Number.isFinite(Number(val));
+      });
+
+      // 依成績排序；若成績相同，以學號或姓名作穩定排序
+      validList.sort((a, b) => {
+        const numA = Number(a[cfg.field]);
+        const numB = Number(b[cfg.field]);
+        if (numA !== numB) {
+          return isAsc ? (numA - numB) : (numB - numA);
+        }
+        return String(a.studentNo).localeCompare(String(b.studentNo), 'zh-Hant');
+      });
+
+      // 標準競技名次（同分同名次，後續名次跳號）
+      let currentRank = 0;
+      let prevScore = null;
+
+      return validList.map((stu, index) => {
+        const score = Number(stu[cfg.field]);
+        if (index === 0 || score !== prevScore) {
+          currentRank = index + 1;
+          prevScore = score;
+        }
+        const isQualified = quota > 0 && currentRank <= quota;
+        return {
+          ...stu,
+          score,
+          rank: currentRank,
+          qualified: isQualified
+        };
+      });
+    }
+
+    /**
+     * 渲染目前運動項目的男、女子組排行榜
+     */
+    function renderRankingView() {
+      const cfg = EVENT_CONFIG[currentTab];
+      if (!cfg) return;
+
+      const gradeFilter = document.getElementById('rankGradeSelect').value;
+      const genderMode = document.getElementById('rankGenderModeSelect').value;
+      const isAsc = sortAscState[currentTab];
+      const quota = Math.max(0, parseInt(document.getElementById('qualifyQuotaInput').value || '0', 10));
+
+      const maleBoardCard = document.getElementById('maleBoardCard');
+      const femaleBoardCard = document.getElementById('femaleBoardCard');
+      const boardsGrid = document.getElementById('rankingBoardsGrid');
+
+      if (genderMode === 'BOTH') {
+        boardsGrid.className = 'grid grid-cols-1 xl:grid-cols-2 gap-6';
+        maleBoardCard.classList.remove('hidden');
+        femaleBoardCard.classList.remove('hidden');
+      } else if (genderMode === 'MALE') {
+        boardsGrid.className = 'grid grid-cols-1 gap-6';
+        maleBoardCard.classList.remove('hidden');
+        femaleBoardCard.classList.add('hidden');
+      } else {
+        boardsGrid.className = 'grid grid-cols-1 gap-6';
+        maleBoardCard.classList.add('hidden');
+        femaleBoardCard.classList.remove('hidden');
+      }
+
+      const gradeText = gradeFilter === 'ALL' ? '一至三年級' : gradeFilter;
+      const quotaText = quota > 0 ? `入圍前 ${quota} 名` : '未設入圍門檻';
+
+      document.getElementById('maleBoardMeta').textContent = `${gradeText} • ${quotaText}`;
+      document.getElementById('femaleBoardMeta').textContent = `${gradeText} • ${quotaText}`;
+
+      const maleRanked = getRankedList(currentTab, gradeFilter, '男', isAsc, quota);
+      const femaleRanked = getRankedList(currentTab, gradeFilter, '女', isAsc, quota);
+
+      document.getElementById('maleCountBadge').textContent = `${maleRanked.length} 人`;
+      document.getElementById('femaleCountBadge').textContent = `${femaleRanked.length} 人`;
+
+      renderRankingRows('maleRankingBody', maleRanked, cfg.unit, 'sky');
+      renderRankingRows('femaleRankingBody', femaleRanked, cfg.unit, 'rose');
+    }
+
+    /**
+     * 渲染單一性別組別的排行榜列
+     */
+    function renderRankingRows(tbodyId, list, unit, accentColor) {
+      const tbody = document.getElementById(tbodyId);
+
+      if (list.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="px-4 py-10 text-center text-slate-400">
+              此年級與組別暫無已記錄成績的學生。
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = list.map(item => {
+        let rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-100 text-slate-700 font-extrabold text-xs tabular-nums">${item.rank}</span>`;
+        if (item.rank === 1) {
+          rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-400 text-amber-950 font-black text-xs shadow-xs">🥇</span>`;
+        } else if (item.rank === 2) {
+          rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-300 text-slate-900 font-black text-xs shadow-xs">🥈</span>`;
+        } else if (item.rank === 3) {
+          rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-orange-300 text-orange-950 font-black text-xs shadow-xs">🥉</span>`;
+        }
+
+        const statusBadge = item.qualified
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">🏅 入圍參賽</span>`
+          : `<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 text-xs font-semibold">後補／未入圍</span>`;
+
+        const rowHighlight = item.qualified ? 'bg-emerald-50/35 hover:bg-emerald-50/70' : 'hover:bg-slate-50/80';
+        const classDisplay = item.className ? `${item.grade}（${escapeHtml(item.className)}）` : item.grade;
+
+        return `
+          <tr class="${rowHighlight} transition">
+            <td class="px-3.5 py-3 text-center whitespace-nowrap">${rankBadge}</td>
+            <td class="px-3.5 py-3 whitespace-nowrap">
+              <div class="font-bold text-slate-900">${escapeHtml(item.name)}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(item.studentNo)}</div>
+            </td>
+            <td class="px-3.5 py-3 text-slate-700 whitespace-nowrap text-xs sm:text-sm">${classDisplay}</td>
+            <td class="px-3.5 py-3 text-right whitespace-nowrap">
+              <span class="text-base font-black tabular-nums ${accentColor === 'sky' ? 'text-sky-700' : 'text-rose-700'}">${item.score.toFixed(2)}</span>
+              <span class="text-xs text-slate-500 ml-0.5">${unit}</span>
+            </td>
+            <td class="px-3.5 py-3 text-center whitespace-nowrap">${statusBadge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /**
+     * =========================================================================
+     * Excel 匯入、範本下載與匯出功能（使用 SheetJS xlsx）
+     * =========================================================================
+     */
+
+    /**
+     * 下載 Excel 匯入範本
+     */
+    function downloadTemplateExcel() {
+      try {
+        if (typeof XLSX === 'undefined') {
+          showBanner('Excel 元件尚未載入完成，請檢查網路連線或稍後再試。', 'error');
+          return;
+        }
+
+        const templateRows = [
+          {
+            '學號/座號': '1A01',
+            '姓名': '陳大文',
+            '年級': '一年級',
+            '班別': '1A',
+            '性別': '男',
+            '28米成績(秒)': 6.35,
+            '跳遠成績(米)': 1.62,
+            '擲壘球成績(米)': 10.20
+          },
+          {
+            '學號/座號': '2B05',
+            '姓名': '林小玲',
+            '年級': '二年級',
+            '班別': '2B',
+            '性別': '女',
+            '28米成績(秒)': 5.75,
+            '跳遠成績(米)': 1.84,
+            '擲壘球成績(米)': 11.50
+          },
+          {
+            '學號/座號': '3A08',
+            '姓名': '黃志強',
+            '年級': '三年級',
+            '班別': '3A',
+            '性別': '男',
+            '28米成績(秒)': 4.95,
+            '跳遠成績(米)': 2.28,
+            '擲壘球成績(米)': 18.60
+          }
+        ];
+
+        const ws = XLSX.utils.json_to_sheet(templateRows);
+        ws['!cols'] = [
+          { wch: 14 },
+          { wch: 14 },
+          { wch: 12 },
+          { wch: 10 },
+          { wch: 10 },
+          { wch: 16 },
+          { wch: 16 },
+          { wch: 18 }
+        ];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, '成績匯入範本');
+        XLSX.writeFile(wb, '親親莊小運動會_成績匯入範本.xlsx');
+        showBanner('已下載「親親莊小運動會_成績匯入範本.xlsx」。', 'success');
+      } catch (err) {
+        console.error('下載範本失敗：', err);
+        showBanner('產生 Excel 範本時發生錯誤。', 'error');
+      }
+    }
+
+    /**
+     * 處理 Excel / CSV 檔案匯入
+     */
+    function handleExcelImport(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = ''; // 重設 input 以便重複選擇同一檔案
+      if (!file) return;
+
+      if (typeof XLSX === 'undefined') {
+        showBanner('Excel 解析元件尚未載入，請稍後再試。', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          const rows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+
+          if (!Array.isArray(rows) || rows.length === 0) {
+            showBanner('匯入的 Excel 檔案中沒有找到資料列。', 'warning');
+            return;
+          }
+
+          let importedCount = 0;
+
+          const parsedStudents = rows.map(row => {
+            const studentNo = pickField(row, ['學號/座號', '學號／座號', '學號', '座號', 'studentNo', 'no']);
+            const name = pickField(row, ['姓名', '學生姓名', 'name']);
+            const gradeRaw = pickField(row, ['年級', 'grade']);
+            const className = pickField(row, ['班別', '班級', 'className', 'class']);
+            const genderRaw = pickField(row, ['性別', 'gender']);
+
+            const run28Raw = pickField(row, ['28米成績(秒)', '28米成績（秒）', '28米', '28米（秒）', 'run28']);
+            const longJumpRaw = pickField(row, ['跳遠成績(米)', '跳遠成績（米）', '跳遠', '跳遠（米）', 'longJump']);
+            const softballRaw = pickField(row, ['擲壘球成績(米)', '擲壘球成績（米）', '擲壘球', '擲壘球（米）', 'softball']);
+
+            if (!String(name).trim() && !String(studentNo).trim()) {
+              return null;
+            }
+
+            importedCount++;
+            return {
+              id: generateId(),
+              studentNo: String(studentNo || '').trim() || `NO-${importedCount}`,
+              name: String(name || '').trim() || `未命名學生${importedCount}`,
+              grade: normalizeGrade(gradeRaw),
+              className: String(className || '').trim(),
+              gender: normalizeGender(genderRaw),
+              run28: parseNullableNumber(run28Raw),
+              longJump: parseNullableNumber(longJumpRaw),
+              softball: parseNullableNumber(softballRaw)
+            };
+          }).filter(Boolean);
+
+          if (parsedStudents.length === 0) {
+            showBanner('未能辨識有效學生資料，請確認欄位包含「姓名」與「年級」。', 'warning');
+            return;
+          }
+
+          // 詢問附加或覆蓋現有資料
+          openConfirmModal(
+            `匯入 ${parsedStudents.length} 筆學生資料`,
+            `已成功讀取 ${parsedStudents.length} 筆記錄。請問要「附加」到現有清單，還是「取代」目前所有資料？`,
+            () => {
+              // 取代現有資料
+              students = parsedStudents;
+              saveToStorage();
+              renderAll();
+              showBanner(`已以匯入的 ${parsedStudents.length} 筆資料取代原有清單。`, 'success');
+            },
+            '取代現有資料',
+            () => {
+              // 附加至現有資料
+              students = [...parsedStudents, ...students];
+              saveToStorage();
+              renderAll();
+              showBanner(`已成功附加 ${parsedStudents.length} 筆學生資料至清單。`, 'success');
+            },
+            '附加至現有清單'
+          );
+        } catch (err) {
+          console.error('匯入 Excel 失敗：', err);
+          showBanner('解析 Excel 檔案時發生錯誤，請確認檔案格式是否正確（.xlsx / .xls / .csv）。', 'error');
+        }
+      };
+
+      reader.readAsArrayBuffer(file);
+    }
+
+    /**
+     * 從 Excel 列物件中依多個可能欄名取值
+     */
+    function pickField(row, candidateKeys) {
+      for (const key of candidateKeys) {
+        if (Object.prototype.hasOwnProperty.call(row, key) && row[key] !== '') {
+          return row[key];
+        }
+      }
+      // 忽略空白與括號差異比對
+      const normalizedEntries = Object.entries(row);
+      for (const key of candidateKeys) {
+        const cleanTarget = key.replace(/\s+/g, '').toLowerCase();
+        for (const [colKey, val] of normalizedEntries) {
+          if (val !== '' && colKey.replace(/\s+/g, '').toLowerCase() === cleanTarget) {
+            return val;
+          }
+        }
+      }
+      return '';
+    }
+
+    /**
+     * 匯出完整學生與成績資料庫至 Excel
+     */
+    function exportAllDataExcel() {
+      try {
+        if (typeof XLSX === 'undefined') {
+          showBanner('Excel 元件尚未載入，請稍後再試。', 'error');
+          return;
+        }
+        if (students.length === 0) {
+          showBanner('目前沒有任何學生資料可匯出。', 'warning');
+          return;
+        }
+
+        const exportRows = students.map(s => ({
+          '學號/座號': s.studentNo,
+          '姓名': s.name,
+          '年級': s.grade,
+          '班別': s.className || '',
+          '性別': s.gender,
+          '28米成績(秒)': s.run28 !== null ? s.run28 : '',
+          '跳遠成績(米)': s.longJump !== null ? s.longJump : '',
+          '擲壘球成績(米)': s.softball !== null ? s.softball : ''
+        }));
+
+        const ws = XLSX.utils.json_to_sheet(exportRows);
+        ws['!cols'] = [
+          { wch: 14 },
+          { wch: 14 },
+          { wch: 12 },
+          { wch: 10 },
+          { wch: 10 },
+          { wch: 16 },
+          { wch: 16 },
+          { wch: 18 }
+        ];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, '一至三年級成績總表');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(wb, `親親莊小運動會_成績總表_${dateStr}.xlsx`);
+        showBanner(`已匯出 ${students.length} 筆學生資料至 Excel。`, 'success');
+      } catch (err) {
+        console.error('匯出完整 Excel 失敗：', err);
+        showBanner('匯出 Excel 時發生錯誤。', 'error');
+      }
+    }
+
+    /**
+     * 匯出目前運動項目（男、女子組）排行榜至 Excel
+     */
+    function exportCurrentRankingExcel() {
+      try {
+        if (typeof XLSX === 'undefined') {
+          showBanner('Excel 元件尚未載入，請稍後再試。', 'error');
+          return;
+        }
+        const cfg = EVENT_CONFIG[currentTab];
+        if (!cfg) return;
+
+        const gradeFilter = document.getElementById('rankGradeSelect').value;
+        const isAsc = sortAscState[currentTab];
+        const quota = Math.max(0, parseInt(document.getElementById('qualifyQuotaInput').value || '0', 10));
+
+        const maleRanked = getRankedList(currentTab, gradeFilter, '男', isAsc, quota);
+        const femaleRanked = getRankedList(currentTab, gradeFilter, '女', isAsc, quota);
+
+        const formatForSheet = (arr) => arr.map(item => ({
+          '名次': item.rank,
+          '參賽狀態': item.qualified ? '入圍參賽' : '後補／未入圍',
+          '學號/座號': item.studentNo,
+          '姓名': item.name,
+          '年級': item.grade,
+          '班別': item.className || '',
+          '性別': item.gender,
+          [cfg.headerLabel]: item.score
+        }));
+
+        const wb = XLSX.utils.book_new();
+        const wsMale = XLSX.utils.json_to_sheet(formatForSheet(maleRanked));
+        const wsFemale = XLSX.utils.json_to_sheet(formatForSheet(femaleRanked));
+
+        XLSX.utils.book_append_sheet(wb, wsMale, `${cfg.badgeLabel}_男子組`);
+        XLSX.utils.book_append_sheet(wb, wsFemale, `${cfg.badgeLabel}_女子組`);
+
+        const gradeLabel = gradeFilter === 'ALL' ? '一至三年級' : gradeFilter;
+        const dateStr = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(wb, `親親莊小運動會_${cfg.badgeLabel}_${gradeLabel}_排行榜_${dateStr}.xlsx`);
+        showBanner(`已匯出「${cfg.badgeLabel}（${gradeLabel}）」男、女子組排行榜 Excel。`, 'success');
+      } catch (err) {
+        console.error('匯出排行榜 Excel 失敗：', err);
+        showBanner('匯出排行榜 Excel 時發生錯誤。', 'error');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 自訂確認對話框邏輯
+     * =========================================================================
+     */
+    function openConfirmModal(title, message, primaryCallback, primaryText = '確定執行', secondaryCallback = null, secondaryText = '') {
+      const modal = document.getElementById('confirmModal');
+      const titleEl = document.getElementById('confirmModalTitle');
+      const msgEl = document.getElementById('confirmModalMessage');
+      const actionBtn = document.getElementById('confirmModalActionBtn');
+
+      titleEl.textContent = title;
+      msgEl.textContent = message;
+      actionBtn.textContent = primaryText;
+
+      // 若有第二個自訂按鈕（如「附加至現有清單」），動態建立或更新
+      let extraBtn = document.getElementById('confirmModalExtraBtn');
+      if (secondaryCallback && secondaryText) {
+        if (!extraBtn) {
+          extraBtn = document.createElement('button');
+          extraBtn.id = 'confirmModalExtraBtn';
+          extraBtn.type = 'button';
+          extraBtn.className = 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold cursor-pointer';
+          actionBtn.parentNode.insertBefore(extraBtn, actionBtn);
+        }
+        extraBtn.textContent = secondaryText;
+        extraBtn.classList.remove('hidden');
+        extraBtn.onclick = () => {
+          closeConfirmModal();
+          secondaryCallback();
+        };
+      } else if (extraBtn) {
+        extraBtn.classList.add('hidden');
+      }
+
+      pendingConfirmCallback = primaryCallback;
+      actionBtn.onclick = () => {
+        const cb = pendingConfirmCallback;
+        closeConfirmModal();
+        if (typeof cb === 'function') cb();
+      };
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      pendingConfirmCallback = null;
+    }
+
+    /**
+     * 防止 XSS 字元跳脫
+     */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // 頁面載入完成後啟動應用
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
