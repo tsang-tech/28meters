@@ -59,8 +59,7 @@
               親親莊小運動會
             </span>
             <span class="text-xs sm:text-sm text-sky-200 font-medium">
-              一至三年級田徑項目 · 一至三年級田徑項目
-              一至三年級田徑項目 · 支援按年級篩選入圍名單
+              一至三年級田徑項目 · 支援按年級及「大一年」升組排序篩選
             </span>
           </div>
           <h1 class="text-lg sm:text-xl font-black tracking-tight mt-0.5">
@@ -139,11 +138,9 @@
 
     <!-- Global Filter Bar (Dropdown class selector + Search + Quota) -->
     <section class="bg-white rounded-lg px-3 py-2.5 shadow-sm border border-slate-200/80">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
         <!-- Search -->
         <div class="lg:col-span-2">
-          <label class="block text-xs font-bold text-slate-600 mb-1">搜尋學生（中文/英文姓名、學號）</label>
           <label class="block text-xs font-bold text-slate-600 mb-1">搜尋學生（姓名、學號）</label>
           <input type="text" id="searchInput" oninput="renderAll()" placeholder="例如：陳朗凡、01、CHAN..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none" />
         </div>
@@ -156,13 +153,13 @@
             <option value="1">只看一年級（1A - 1D）</option>
             <option value="2">只看二年級（2A - 2D）</option>
             <option value="3">只看三年級（3A - 3D）</option>
+            <option value="4">只看四年級（三年級大一年）</option>
           </select>
         </div>
 
         <!-- Dropdown Class Filter -->
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">選擇班別（下拉單）</label>
-          <select id="classFilter" onchange="renderAll()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold bg-white focus:ring-2 focus:ring-sky-500 outline-none cursor-pointer">
           <select id="classFilter" onchange="onClassFilterChange()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold bg-white focus:ring-2 focus:ring-sky-500 outline-none cursor-pointer">
             <option value="ALL">全部班別（1A - 3D）</option>
             <option value="1A">1A</option><option value="1B">1B</option><option value="1C">1C</option><option value="1D">1D</option>
@@ -185,7 +182,7 @@
       <div id="rankingControls" class="hidden mt-4 pt-4 border-t border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs font-bold text-slate-600">性別顯示：</span>
-          <button id="genderModeBoth" onclick="setGenderDisplayMode('BOTH')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white cursor-pointer">男、女子組並排</button>
+          <button id="genderModeBOTH" onclick="setGenderDisplayMode('BOTH')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white cursor-pointer">男、女子組並排</button>
           <button id="genderModeM" onclick="setGenderDisplayMode('M')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">只看男子組 (M)</button>
           <button id="genderModeF" onclick="setGenderDisplayMode('F')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">只看女子組 (F)</button>
         </div>
@@ -213,7 +210,7 @@
             <span id="autoSaveBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
               ✓ 已自動儲存
             </span>
-            <span class="text-[11px] text-slate-500">輸入即存 · 按 <kbd class="px-1 bg-slate-200 rounded font-mono">Enter</kbd> 跳下一格</span>
+            <span class="text-[11px] text-slate-500">輸入即存 · 勾選「大一年」自動歸入高一年級排序 · 按 <kbd class="px-1 bg-slate-200 rounded font-mono">Enter</kbd> 跳下一格</span>
           </div>
           <div class="flex items-center gap-2 text-xs font-bold text-slate-600">
             <span id="rosterResultCount">顯示 0 位學生</span>
@@ -222,7 +219,7 @@
 
         <!-- Dual-column compact layout on wide screens so more students fit without scrolling -->
         <div id="rosterGridContainer" class="grid grid-cols-1 xl:grid-cols-2 divide-y xl:divide-y-0 xl:divide-x divide-slate-200">
-          <div class="overflow-x-hidden">
+          <div class="overflow-x-auto">
             <table class="w-full divide-y divide-slate-200 compact-table">
               <thead class="bg-slate-100 text-slate-700 font-bold">
                 <tr>
@@ -230,6 +227,7 @@
                   <th class="text-left">號</th>
                   <th class="text-left">姓名</th>
                   <th class="text-center">性</th>
+                  <th class="text-center" title="勾選後於排行榜及入圍名單自動歸入高一年級排序">大一年</th>
                   <th class="text-center">28米(秒)</th>
                   <th class="text-center">跳遠(米)</th>
                   <th class="text-center">壘球(米)</th>
@@ -239,7 +237,7 @@
               <tbody id="rosterTableBodyLeft" class="divide-y divide-slate-100 bg-white"></tbody>
             </table>
           </div>
-          <div id="rosterRightCol" class="overflow-x-hidden">
+          <div id="rosterRightCol" class="overflow-x-auto">
             <table class="w-full divide-y divide-slate-200 compact-table">
               <thead class="bg-slate-100 text-slate-700 font-bold">
                 <tr>
@@ -247,6 +245,7 @@
                   <th class="text-left">號</th>
                   <th class="text-left">姓名</th>
                   <th class="text-center">性</th>
+                  <th class="text-center" title="勾選後於排行榜及入圍名單自動歸入高一年級排序">大一年</th>
                   <th class="text-center">28米(秒)</th>
                   <th class="text-center">跳遠(米)</th>
                   <th class="text-center">壘球(米)</th>
@@ -262,20 +261,18 @@
 
     <!-- TAB 2-4: Event Leaderboards (Split Male & Female) -->
     <section id="tab-leaderboard" class="tab-panel hidden space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-sky-50 border border-sky-200 rounded-xl px-4 py-3">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 bg-sky-50 border border-sky-200 rounded-xl px-4 py-3">
         <div>
           <h2 id="leaderboardTitle" class="text-lg font-black text-sky-950">28米排行榜</h2>
           <p id="leaderboardSubtitle" class="text-xs text-sky-800 mt-0.5">分男子組與女子組排名，預設最快到最慢。</p>
         </div>
-        <div class="text-xs font-bold text-sky-900 bg-white px-3 py-1.5 rounded-lg border border-sky-200">
-          入圍標準：每組前 <span id="leaderboardQuotaText">8</span> 名
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="text-xs font-bold text-sky-900 mr-1">年級排列：</span>
           <button id="lbGradeBtn_ALL" onclick="setGradeFilter('ALL')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-600 text-white cursor-pointer">全年級</button>
           <button id="lbGradeBtn_1" onclick="setGradeFilter('1')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-sky-900 border border-sky-300 hover:bg-sky-100 cursor-pointer">一年級</button>
           <button id="lbGradeBtn_2" onclick="setGradeFilter('2')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-sky-900 border border-sky-300 hover:bg-sky-100 cursor-pointer">二年級</button>
           <button id="lbGradeBtn_3" onclick="setGradeFilter('3')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-sky-900 border border-sky-300 hover:bg-sky-100 cursor-pointer">三年級</button>
+          <button id="lbGradeBtn_4" onclick="setGradeFilter('4')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-sky-900 border border-sky-300 hover:bg-sky-100 cursor-pointer">四年級(大一年)</button>
           <div class="text-xs font-bold text-sky-900 bg-white px-3 py-1 rounded-lg border border-sky-200 ml-1">
             入圍：每組前 <span id="leaderboardQuotaText">8</span> 名
           </div>
@@ -338,10 +335,6 @@
     <!-- TAB 5: Selected Finalists Summary -->
     <section id="tab-selected" class="tab-panel hidden space-y-4">
       <div class="bg-white rounded-xl shadow-sm border border-slate-200/80 overflow-hidden">
-        <div class="px-4 py-3 bg-amber-50 border-b border-amber-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div>
-            <h2 class="text-base font-extrabold text-amber-950">🏅 親親莊小運動會入圍參賽名單總表</h2>
-            <p class="text-xs text-amber-800">根據各項目男、女子組入圍名額（Top N）自動篩選，方便匯出作參賽名單。</p>
         <div class="px-4 py-3 bg-amber-50 border-b border-amber-200 space-y-2.5">
           <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
             <div>
@@ -354,6 +347,7 @@
               <button id="selGradeBtn_1" onclick="setGradeFilter('1')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-amber-950 border border-amber-300 hover:bg-amber-100 cursor-pointer">一年級</button>
               <button id="selGradeBtn_2" onclick="setGradeFilter('2')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-amber-950 border border-amber-300 hover:bg-amber-100 cursor-pointer">二年級</button>
               <button id="selGradeBtn_3" onclick="setGradeFilter('3')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-amber-950 border border-amber-300 hover:bg-amber-100 cursor-pointer">三年級</button>
+              <button id="selGradeBtn_4" onclick="setGradeFilter('4')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-amber-950 border border-amber-300 hover:bg-amber-100 cursor-pointer">四年級(大一年)</button>
               <span id="selectedTotalBadge" class="text-xs font-bold bg-amber-400 text-slate-900 px-3 py-1 rounded-full ml-1">
                 共 0 筆入圍紀錄
               </span>
@@ -378,9 +372,6 @@
               </select>
             </div>
           </div>
-          <span id="selectedTotalBadge" class="text-xs font-bold bg-amber-400 text-slate-900 px-3 py-1 rounded-full self-start sm:self-auto">
-            共 0 筆入圍紀錄
-          </span>
         </div>
 
         <div class="overflow-x-auto max-h-[600px] custom-scrollbar">
@@ -388,13 +379,12 @@
             <thead class="bg-slate-100 sticky top-0 z-10 text-slate-700 font-bold">
               <tr>
                 <th class="px-3 py-2.5 text-left">運動項目</th>
-                <th class="px-3 py-2.5 text-center">年級</th>
+                <th class="px-3 py-2.5 text-center">參賽年級</th>
                 <th class="px-3 py-2.5 text-center">性別組別</th>
                 <th class="px-3 py-2.5 text-center">組內名次</th>
                 <th class="px-3 py-2.5 text-left">班別</th>
                 <th class="px-3 py-2.5 text-left">學號</th>
                 <th class="px-3 py-2.5 text-left">中文姓名</th>
-                <th class="px-3 py-2.5 text-left">英文姓名</th>
                 <th class="px-3 py-2.5 text-right">成績</th>
               </tr>
             </thead>
@@ -465,8 +455,13 @@
       }
     };
 
+    function getEffectiveGrade(s) {
+      const baseGrade = Number(s.grade) || 1;
+      return s.isOverage ? baseGrade + 1 : baseGrade;
+    }
+
     function cloneInitialRoster() {
-      return INITIAL_ROSTER_1_3.map(s => ({ ...s }));
+      return INITIAL_ROSTER_1_3.map(s => ({ ...s, isOverage: false }));
     }
 
     function loadState() {
@@ -475,7 +470,7 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed.students) && parsed.students.length > 0) {
-            state.students = parsed.students;
+            state.students = parsed.students.map(s => ({ ...s, isOverage: Boolean(s.isOverage) }));
             if (parsed.quota) state.quota = Number(parsed.quota) || 8;
             if (parsed.sortOrders) {
               state.sortOrders = { ...state.sortOrders, ...parsed.sortOrders };
@@ -560,7 +555,7 @@
     }
 
     function syncGradeButtons(gradeVal) {
-      ['ALL', '1', '2', '3'].forEach(g => {
+      ['ALL', '1', '2', '3', '4'].forEach(g => {
         const selBtn = document.getElementById('selGradeBtn_' + g);
         if (selBtn) {
           selBtn.className = (g === gradeVal)
@@ -644,16 +639,21 @@
       renderLeaderboard();
     }
 
-    function getFilteredStudents() {
+    function getFilteredStudents(useEffectiveGrade = false) {
       const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
       const gradeVal = document.getElementById('gradeFilter') ? document.getElementById('gradeFilter').value : 'ALL';
       const cls = document.getElementById('classFilter').value;
 
       return state.students.filter(s => {
-        if (gradeVal !== 'ALL' && String(s.grade) !== String(gradeVal)) return false;
+        if (gradeVal !== 'ALL') {
+          const compareGrade = (useEffectiveGrade || gradeVal === '4')
+            ? getEffectiveGrade(s)
+            : Number(s.grade);
+          if (String(compareGrade) !== String(gradeVal)) return false;
+        }
         if (cls !== 'ALL' && s.class !== cls) return false;
         if (q) {
-          const hay = `${s.seatNo} ${s.chiName} ${s.engName} ${s.gender === 'M' ? '男' : '女'}`.toLowerCase();
+          const hay = `${s.seatNo} ${s.chiName} ${s.engName} ${s.gender === 'M' ? '男' : '女'} ${s.isOverage ? '大一年' : ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -709,6 +709,21 @@
       }
     }
 
+    function toggleStudentOverage(studentId, isChecked) {
+      const s = state.students.find(item => item.id === studentId);
+      if (!s) return;
+      s.isOverage = Boolean(isChecked);
+      saveState();
+      renderAll();
+      const targetGrade = getEffectiveGrade(s);
+      showToast(
+        s.isOverage
+          ? `已標記 ${s.chiName} 為大一年（自動歸入 ${targetGrade} 年級排序）`
+          : `已取消 ${s.chiName} 的大一年標記（恢復為 ${s.grade} 年級）`,
+        'info'
+      );
+    }
+
     function clearStudentScores(studentId) {
       const s = state.students.find(item => item.id === studentId);
       if (!s) return;
@@ -721,15 +736,11 @@
     }
 
     function updateKPIs() {
-      const total = state.students.length;
-      const maleTotal = state.students.filter(s => s.gender === 'M').length;
-      const femaleTotal = state.students.filter(s => s.gender === 'F').length;
       const gradeVal = document.getElementById('gradeFilter') ? document.getElementById('gradeFilter').value : 'ALL';
       const scopeStudents = gradeVal === 'ALL'
         ? state.students
-        : state.students.filter(s => String(s.grade) === String(gradeVal));
+        : state.students.filter(s => String(getEffectiveGrade(s)) === String(gradeVal));
 
-      const recordedStudents = state.students.filter(s =>
       const total = scopeStudents.length;
       const maleTotal = scopeStudents.filter(s => s.gender === 'M').length;
       const femaleTotal = scopeStudents.filter(s => s.gender === 'F').length;
@@ -744,16 +755,13 @@
       let selectedTotal = 0;
       ['run28', 'longJump', 'softball'].forEach(evKey => {
         ['M', 'F'].forEach(g => {
-          const ranked = getRankedList(state.students, evKey, g, state.sortOrders[evKey], true);
-          selectedTotal += Math.min(ranked.length, state.quota);
           const ranked = getRankedList(scopeStudents, evKey, g, state.sortOrders[evKey], true);
           selectedTotal += ranked.filter(x => x.isSelected).length;
         });
       });
 
-      const scopeLabel = gradeVal === 'ALL' ? '全年級' : `${gradeVal}年級`;
+      const scopeLabel = gradeVal === 'ALL' ? '全年級' : (gradeVal === '4' ? '四年級(大一年)' : `${gradeVal}年級`);
       document.getElementById('kpiTotalStudents').textContent = `${total} 人`;
-      document.getElementById('kpiGenderSplit').textContent = `男 ${maleTotal} 人 / 女 ${femaleTotal} 人`;
       document.getElementById('kpiGenderSplit').textContent = `${scopeLabel} · 男 ${maleTotal} / 女 ${femaleTotal}`;
       document.getElementById('kpiRecordedCount').textContent = `${recordedStudents.length} 人`;
       document.getElementById('kpiRecordedRate').textContent = `已有至少一項成績（${rate}%）`;
@@ -770,13 +778,24 @@
       const lj = parseScoreValue(s.longJump) !== null ? parseScoreValue(s.longJump) : '';
       const sb = parseScoreValue(s.softball) !== null ? parseScoreValue(s.softball) : '';
       const hasAny = r28 !== '' || lj !== '' || sb !== '';
+      const isOverage = Boolean(s.isOverage);
+      const effGrade = getEffectiveGrade(s);
+      const rowBg = isOverage ? 'bg-orange-50/70 hover:bg-orange-100/60' : 'hover:bg-sky-50/50';
 
       return `
-        <tr class="hover:bg-sky-50/50 transition">
+        <tr class="${rowBg} transition">
           <td class="font-bold text-slate-800 whitespace-nowrap">${s.class}</td>
           <td class="text-slate-500 font-mono whitespace-nowrap">${s.seatNo}</td>
           <td class="font-bold text-slate-900 whitespace-nowrap">${escapeHtml(s.chiName)}</td>
           <td class="text-center whitespace-nowrap">${genderBadge}</td>
+          <td class="text-center whitespace-nowrap">
+            <label class="inline-flex items-center justify-center gap-0.5 cursor-pointer" title="勾選後於排行榜及入圍名單自動歸入高一年級排序">
+              <input type="checkbox" ${isOverage ? 'checked' : ''}
+                onchange="toggleStudentOverage('${s.id}', this.checked)"
+                class="w-3.5 h-3.5 rounded text-orange-600 focus:ring-orange-500 cursor-pointer" />
+              ${isOverage ? `<span class="text-[10px] font-bold text-orange-700">→${effGrade}年</span>` : ''}
+            </label>
+          </td>
           <td class="text-center">
             <input type="number" step="0.01" min="0" value="${r28}" placeholder="秒"
               oninput="applyScoreValue('${s.id}', 'run28', this.value, null)"
@@ -816,7 +835,7 @@
       const rightCol = document.getElementById('rosterRightCol');
 
       if (list.length === 0) {
-        leftBody.innerHTML = `<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">找不到符合條件的學生資料</td></tr>`;
+        leftBody.innerHTML = `<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">找不到符合條件的學生資料</td></tr>`;
         rightBody.innerHTML = '';
         rightCol.classList.add('hidden');
         return;
@@ -883,12 +902,11 @@
 
       const isAsc = state.sortOrders[evKey];
       const onlyRecorded = document.getElementById('onlyRecordedCheckbox').checked;
-      const baseFiltered = getFilteredStudents();
+      const baseFiltered = getFilteredStudents(true);
 
-      document.getElementById('leaderboardTitle').textContent = `${cfg.label}排行榜`;
       const gradeVal = document.getElementById('gradeFilter') ? document.getElementById('gradeFilter').value : 'ALL';
       syncGradeButtons(gradeVal);
-      const gradeTag = gradeVal === 'ALL' ? '全年級' : `${gradeVal}年級`;
+      const gradeTag = gradeVal === 'ALL' ? '全年級' : (gradeVal === '4' ? '四年級（三年級大一年）' : `${gradeVal}年級`);
       document.getElementById('leaderboardTitle').textContent = `${cfg.label}排行榜（${gradeTag}）`;
       document.getElementById('leaderboardSubtitle').textContent = `${cfg.subtitleDefault} 目前排序：${isAsc ? cfg.ascText : cfg.descText}`;
       document.getElementById('leaderboardQuotaText').textContent = state.quota;
@@ -961,7 +979,10 @@
             <td class="px-3 py-2 text-center whitespace-nowrap">${rankDisplay}</td>
             <td class="px-3 py-2 whitespace-nowrap font-semibold text-slate-700">${s.class} <span class="text-slate-400 font-mono">#${s.seatNo}</span></td>
             <td class="px-3 py-2 whitespace-nowrap">
-              <div class="font-bold text-slate-900">${escapeHtml(s.chiName)}</div>
+              <div class="font-bold text-slate-900 flex items-center gap-1 flex-wrap">
+                <span>${escapeHtml(s.chiName)}</span>
+                ${s.isOverage ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-200">大一年→${getEffectiveGrade(s)}年級</span>` : ''}
+              </div>
               <div class="text-[11px] text-slate-400">${escapeHtml(s.engName)}</div>
             </td>
             <td class="px-3 py-2 text-right whitespace-nowrap">${formatScore(item.score, unit)}</td>
@@ -971,9 +992,8 @@
       }).join('');
     }
 
-    function getAllSelectedRows() {
     function getAllSelectedRows(applyTabSubFilters = false) {
-      const baseFiltered = getFilteredStudents();
+      const baseFiltered = getFilteredStudents(true);
       const evFilter = applyTabSubFilters && document.getElementById('selectedEventFilter')
         ? document.getElementById('selectedEventFilter').value : 'ALL';
       const genderFilter = applyTabSubFilters && document.getElementById('selectedGenderFilter')
@@ -1004,10 +1024,9 @@
     }
 
     function renderSelectedTab() {
-      const rows = getAllSelectedRows();
       const gradeVal = document.getElementById('gradeFilter') ? document.getElementById('gradeFilter').value : 'ALL';
       syncGradeButtons(gradeVal);
-      const gradeNames = { 'ALL': '全年級（一至三年級）', '1': '一年級（1A - 1D）', '2': '二年級（2A - 2D）', '3': '三年級（3A - 3D）' };
+      const gradeNames = { 'ALL': '全年級（一至三年級）', '1': '一年級（1A - 1D）', '2': '二年級（2A - 2D，含一年級大一年）', '3': '三年級（3A - 3D，含二年級大一年）', '4': '四年級（三年級大一年）' };
       const hintEl = document.getElementById('selectedGradeHint');
       if (hintEl) {
         hintEl.textContent = `目前年級範圍：${gradeNames[gradeVal] || '全年級'} · 每組入圍前 ${state.quota} 名`;
@@ -1022,22 +1041,25 @@
         return;
       }
 
-      const gradeLabels = { 1: '一年級', 2: '二年級', 3: '三年級' };
+      const gradeLabels = { 1: '一年級', 2: '二年級', 3: '三年級', 4: '四年級' };
       tbody.innerHTML = rows.map(r => {
         const gBadge = r.gender === 'M'
           ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">男子組</span>`
           : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-pink-100 text-pink-800">女子組</span>`;
+        const effGrade = getEffectiveGrade(r.student);
+        const overageBadge = r.student.isOverage
+          ? `<span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-200">大一年</span>`
+          : '';
 
         return `
           <tr class="hover:bg-amber-50/40 transition">
             <td class="px-3 py-2 font-extrabold text-sky-900 whitespace-nowrap">${r.eventLabel}</td>
-            <td class="px-3 py-2 text-center text-xs font-bold text-slate-600 whitespace-nowrap">${gradeLabels[r.student.grade] || (r.student.grade + '年級')}</td>
+            <td class="px-3 py-2 text-center text-xs font-bold text-slate-600 whitespace-nowrap">${gradeLabels[effGrade] || (effGrade + '年級')}</td>
             <td class="px-3 py-2 text-center whitespace-nowrap">${gBadge}</td>
             <td class="px-3 py-2 text-center font-black text-amber-700 whitespace-nowrap">第 ${r.rank} 名</td>
             <td class="px-3 py-2 font-bold text-slate-800 whitespace-nowrap">${r.student.class}</td>
             <td class="px-3 py-2 font-mono text-slate-600 whitespace-nowrap">${r.student.seatNo}</td>
-            <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.student.chiName)}</td>
-            <td class="px-3 py-2 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(r.student.engName)}</td>
+            <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.student.chiName)}${overageBadge}</td>
             <td class="px-3 py-2 text-right font-mono font-bold text-slate-900 whitespace-nowrap">${r.score.toFixed(2)} ${r.unit}</td>
           </tr>
         `;
@@ -1100,6 +1122,7 @@
             const r28 = parseScoreValue(row['28米(秒)'] ?? row['28米'] ?? row['Run28'] ?? row['28m']);
             const lj = parseScoreValue(row['跳遠(米)'] ?? row['跳遠'] ?? row['LongJump']);
             const sb = parseScoreValue(row['擲壘球(米)'] ?? row['擲壘球'] ?? row['Softball']);
+            const overageRaw = String(row['大一年'] ?? row['Overage'] ?? '').trim().toUpperCase();
 
             let existing = null;
             if (!isNaN(seatNo)) {
@@ -1113,6 +1136,11 @@
               if (r28 !== null) existing.run28 = r28;
               if (lj !== null) existing.longJump = lj;
               if (sb !== null) existing.softball = sb;
+              if (['是', 'Y', 'YES', '1', 'TRUE', '✓', '✔'].includes(overageRaw)) {
+                existing.isOverage = true;
+              } else if (['否', 'N', 'NO', '0', 'FALSE'].includes(overageRaw)) {
+                existing.isOverage = false;
+              }
               updatedCount++;
             }
           });
@@ -1133,12 +1161,14 @@
     function exportCurrentViewExcel() {
       const wb = XLSX.utils.book_new();
 
-      const rosterRows = getFilteredStudents().map(s => ({
+      const rosterRows = getFilteredStudents(false).map(s => ({
         '班別': s.class,
         '學號': s.seatNo,
         '中文姓名': s.chiName,
         '英文姓名': s.engName,
         '性別': s.gender === 'M' ? '男' : '女',
+        '大一年': s.isOverage ? '是' : '',
+        '參賽組別年級': `${getEffectiveGrade(s)}年級`,
         '28米(秒)': parseScoreValue(s.run28) ?? '',
         '跳遠(米)': parseScoreValue(s.longJump) ?? '',
         '擲壘球(米)': parseScoreValue(s.softball) ?? ''
@@ -1146,10 +1176,10 @@
       const wsRoster = XLSX.utils.json_to_sheet(rosterRows);
       XLSX.utils.book_append_sheet(wb, wsRoster, '學生與成績總覽表');
 
-      const selectedRows = getAllSelectedRows().map(r => ({
       const selectedRows = getAllSelectedRows(true).map(r => ({
         '運動項目': r.eventLabel,
-        '年級': `${r.student.grade}年級`,
+        '參賽年級': `${getEffectiveGrade(r.student)}年級`,
+        '大一年升組': r.student.isOverage ? '是' : '',
         '性別組別': r.genderLabel,
         '組內名次': r.rank,
         '班別': r.student.class,
@@ -1165,19 +1195,21 @@
         const evKey = state.activeTab;
         const cfg = EVENTS_CONFIG[evKey];
         const isAsc = state.sortOrders[evKey];
-        const baseFiltered = getFilteredStudents();
+        const baseFiltered = getFilteredStudents(true);
         const lbRows = [];
 
         ['M', 'F'].forEach(g => {
           const ranked = getRankedList(baseFiltered, evKey, g, isAsc, false);
           ranked.forEach(item => {
             lbRows.push({
+              '參賽年級': `${getEffectiveGrade(item.student)}年級`,
               '性別組別': g === 'M' ? '男子組' : '女子組',
               '組內名次': item.rank ?? '-',
               '班別': item.student.class,
               '學號': item.student.seatNo,
               '中文姓名': item.student.chiName,
               '英文姓名': item.student.engName,
+              '大一年': item.student.isOverage ? '是' : '',
               [`${cfg.label}(${cfg.unit})`]: item.score ?? '',
               '是否入圍': item.isSelected ? '入圍參賽' : ''
             });
@@ -1188,17 +1220,16 @@
       }
 
       const dateStr = new Date().toISOString().slice(0, 10);
-      XLSX.writeFile(wb, `親親莊小運動會_${dateStr}.xlsx`);
       const gradeVal = document.getElementById('gradeFilter') ? document.getElementById('gradeFilter').value : 'ALL';
-      const gradeFileTag = gradeVal === 'ALL' ? '全年級' : `${gradeVal}年級`;
+      const gradeFileTag = gradeVal === 'ALL' ? '全年級' : (gradeVal === '4' ? '四年級_大一年' : `${gradeVal}年級`);
       XLSX.writeFile(wb, `親親莊小運動會_${gradeFileTag}_${dateStr}.xlsx`);
       showToast('已匯出 Excel 檔案', 'success');
     }
 
     function downloadTemplateExcel() {
       const sample = [
-        { '班別': '1A', '學號': 1, '中文姓名': '陳朗凡', '英文姓名': 'CHAN LONG FAN', '性別': 'M', '28米(秒)': 4.92, '跳遠(米)': 2.15, '擲壘球(米)': 15.20 },
-        { '班別': '1A', '學號': 3, '中文姓名': '周思菡', '英文姓名': 'CHAU SZE HAM', '性別': 'F', '28米(秒)': 5.18, '跳遠(米)': 1.95, '擲壘球(米)': 11.80 }
+        { '班別': '1A', '學號': 1, '中文姓名': '陳朗凡', '英文姓名': 'CHAN LONG FAN', '性別': 'M', '大一年': '', '28米(秒)': 4.92, '跳遠(米)': 2.15, '擲壘球(米)': 15.20 },
+        { '班別': '1A', '學號': 3, '中文姓名': '周思菡', '英文姓名': 'CHAU SZE HAM', '性別': 'F', '大一年': '是', '28米(秒)': 5.18, '跳遠(米)': 1.95, '擲壘球(米)': 11.80 }
       ];
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.json_to_sheet(sample);
